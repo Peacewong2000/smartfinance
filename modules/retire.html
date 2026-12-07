@@ -758,6 +758,18 @@
       });
 
       renderCashflowTable();
+      // 計算 SSF 總分（滿分 9 分）並自動同步至主畫面儀錶版
+      const ptsSuff = (!firstShortfallRow || firstShortfallRow.age >= 92) ? 3 : (firstShortfallRow.age >= 85 ? 2 : 1);
+      const ptsSafe = safeRatio >= 50 ? 3 : (safeRatio >= 25 ? 2 : 1);
+      const ptsFlex = liquidFlexAt65 >= annualExpAt65 * 3 ? 3 : (liquidFlexAt65 >= annualExpAt65 ? 2 : 1);
+      window.parent.postMessage({
+        type: 'SYNC_RETIRE_SUMMARY',
+        payload: {
+          totalScore: ptsSuff + ptsSafe + ptsFlex,
+          shortfallAge: firstShortfallRow ? firstShortfallRow.age : null,
+          updatedAt: new Date().toISOString().split('T')[0]
+        }
+      }, '*');
       if (autoScroll) document.getElementById('stage2').scrollIntoView({ behavior: 'smooth' });
     }
 
