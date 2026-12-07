@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>香港家庭社會援助資格快篩器 (2026版)</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-light: #eff6ff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --teal: #0f766e;
+      --teal-bg: #f0fdfa;
+      --teal-border: #99f6e4;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 20px 16px; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 24px 20px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.15);
+    }
+    header h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    header p { font-size: 0.9rem; opacity: 0.9; }
+
+    .stepper {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .step-badge {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      transition: all 0.2s;
+    }
+    .step-badge.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+    .hint { font-size: 0.78rem; color: var(--muted); }
+
+    input[type="number"], input[type="text"], select {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      width: 100%;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .member-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fcfcfd;
+    }
+    .member-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .member-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; cursor: pointer; user-select: none; }
+    .checkbox-label input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    .empty-box {
+      text-align: center;
+      padding: 40px 20px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--muted);
+    }
+    .empty-box p { margin-bottom: 14px; font-size: 0.95rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.7; }
+    .btn-outline { background: white; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger-sm { background: var(--danger-bg); color: var(--danger); padding: 5px 10px; font-size: 0.82rem; border-radius: 6px; }
+    .btn-lg { width: 100%; padding: 14px; font-size: 1.05rem; }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .tags-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tag { font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+    .tag.highlight { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-box { padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: white; }
+    .stat-box.cash { background: var(--success-bg); border-color: var(--success-border); }
+    .stat-box.annual { background: var(--purple-bg); border-color: var(--purple-border); }
+    .stat-box.waiver { background: var(--teal-bg); border-color: var(--teal-border); }
+    .stat-label { font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--text); }
+    .stat-box.cash .stat-value { color: var(--success); }
+    .stat-box.annual .stat-value { color: var(--purple); }
+    .stat-box.waiver .stat-value { color: var(--teal); }
+    .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .result-card { border: 1px solid var(--border); border-left: 5px solid var(--success); border-radius: 10px; padding: 18px; margin-bottom: 14px; background: white; }
+    .result-card.annual { border-left-color: var(--purple); }
+    .result-card.waiver { border-left-color: var(--teal); }
+    .result-card.mutex { border-left-color: var(--warning); background: #fffdf7; }
+
+    .result-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .result-title { font-size: 1.1rem; font-weight: 700; }
+    .result-dept { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .pill { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+    .pill-success { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .pill-annual { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+    .pill-waiver { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
+    .pill-mutex { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+
+    .result-amount { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .result-detail { font-size: 0.88rem; color: #334155; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #f1f5f9; }
+    .result-note { font-size: 0.82rem; color: var(--warning); margin-top: 8px; font-weight: 500; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .disclaimer { font-size: 0.8rem; color: var(--muted); margin-top: 24px; padding: 14px; background: #f1f5f9; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>香港家庭社會援助資格快篩器（2026 規則引擎版）</h1>
+    <p>以整個同住家庭為單位，自動匹配個人、夫婦、核心家庭及全戶審查門檻</p>
+    <div class="stepper">
+      <div id="step1-tab" class="step-badge active">步驟 1 / 2：輸入全戶家庭資料</div>
+      <div id="step2-tab" class="step-badge">步驟 2 / 2：符合資格之援助分析</div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: INPUT ==================== -->
+  <div id="page-input" class="page active">
+    <div class="card">
+      <div class="card-title">
+        <span>1. 家庭成員列表（同住成員）</span>
+        <button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增家庭成員</button>
+      </div>
+      <p class="hint" style="margin-bottom: 14px;">
+        可點擊上方「從家計通匯入成員」一鍵帶入家庭名單，或手動新增每位同住成員。系統會自動識別單親結構、夫婦配對及審查範圍。
+      </p>
+      <div id="members-container"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>2. 全戶住屋開支及自住物業資產</span></div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="monthlyRent">全戶每月實際租金（HK$）</label>
+          <input type="number" id="monthlyRent" min="0" value="0" placeholder="例如：8500">
+          <span class="hint">如屬自置或免租請填 0（用於計算綜援租金津貼）</span>
+        </div>
+        <div class="form-group">
+          <label for="ownerProperty">自住物業淨值（HK$）</label>
+          <input type="number" id="ownerProperty" min="0" value="0" placeholder="估值減未償還按揭">
+          <span class="hint">長者/殘疾綜援、長生津、職津及醫療減免均豁免自住物業</span>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" id="analyze-btn" class="btn btn-primary btn-lg" disabled onclick="goToResults()">
+      請先新增至少 1 位家庭成員
+    </button>
+  </div>
+
+  <!-- ==================== PAGE 2: RESULTS ==================== -->
+  <div id="page-results" class="page">
+    <div class="toolbar">
+      <button type="button" class="btn btn-outline" onclick="goToInput()">← 返回修改家庭資料</button>
+      <button type="button" class="btn btn-outline" onclick="resetAll()">清空所有資料重新開始</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>家庭結構自動識別結果</span></div>
+      <div id="auto-tags" class="tags-bar"></div>
+      <div id="summary-cards" class="summary-grid"></div>
+    </div>
+
+    <div id="results-list"></div>
+
+    <div class="disclaimer">
+      <strong>免責聲明：</strong>本工具依據 2026 年香港社會福利署、在職家庭及學生資助事務處、教育局及醫院管理局公開門檻編寫，估算結果僅供初步參考，實際資格及發放金額以相關政府部門最終審批為準。
+    </div>
+  </div>
+</div>
+
+<script>
+  let members = [];
+  let nextMemberId = 1;
+
+  const RULES_2026 = {
+    cssa: {
+      standardElderlyOrDisabled: 4345,
+      standardSingleAdult: 3055,
+      standardFamilyAdult: 2725,
+      standardChildOrStudent: 3310,
+      singleParentSupplement: 430,
+      rentMax: { 1: 2555, 2: 4555, 3: 5440, 4: 6125, 5: 6830, 6: 7915 },
+      assetLimitAble: { 1: 37000, 2: 55500, 3: 73500, 4: 97500, 5: 110000, 6: 110000 },
+      assetLimitElderlyDisabled: { 1: 55000, 2: 82500, 3: 110000, 4: 137500, 5: 165000, 6: 165000 }
+    },
+    oala: { amount: 4345, singleIncomeLimit: 10900, singleAssetLimit: 415000, coupleIncomeLimit: 16680, coupleAssetLimit: 630000 },
+    oaa: { amount: 1675 },
+    da: { normalAmount: 2095, higherAmount: 4190 },
+    carer: { singleAmount: 3300, doubleAmount: 6600, incomeLimit: { 1: 18750, 2: 25125, 3: 31500, 4: 39675, 5: 50025, 6: 55800 } },
+    wfa: {
+      incomeFull: { 1: 13200, 2: 17600, 3: 21500, 4: 26500, 5: 30800, 6: 34500 },
+      incomeThreeQuarter: { 1: 15800, 2: 21100, 3: 25800, 4: 31800, 5: 37000, 6: 41400 },
+      incomeHalf: { 1: 18500, 2: 24600, 3: 30100, 4: 37100, 5: 43100, 6: 48300 },
+      assetLimit: { 1: 295000, 2: 400000, 3: 521000, 4: 608000, 5: 675000, 6: 731000 },
+      baseAllowanceFull: 1000, baseAllowanceThreeQuarter: 750, baseAllowanceHalf: 500,
+      childAllowanceFull: 1150, childAllowanceThreeQuarter: 863, childAllowanceHalf: 575
+    },
+    textbook: { afiFullDefault: 46292, afiFull3Person: 56044, afiFull4Person: 51561, afiHalfLimit: 89515 },
+    studentGrant: { amountPerStudent: 2500 },
+    internetSubsidy: { fullAmount: 1600, halfAmount: 800 },
+    medicalWaiver: {
+      incomeFull: { 1: 11250, 2: 18000, 3: 22500, 4: 27750, 5: 31875, 6: 35625 },
+      incomeHalf: { 1: 15000, 2: 24000, 3: 30000, 4: 37000, 5: 42500, 6: 47500 },
+      baseAssetLimit: { 1: 295000, 2: 400000, 3: 521000, 4: 608000, 5: 675000, 6: 731000 },
+      elderlyAssetBonus: 168000
+    }
+  };
+
+  function getBySize(table, size) {
+    return table[Math.min(Math.max(size, 1), 6)];
+  }
+
+  function renderMembers() {
+    const container = document.getElementById('members-container');
+    const analyzeBtn = document.getElementById('analyze-btn');
+
+    if (members.length === 0) {
+      container.innerHTML = `
+        <div class="empty-box">
+          <p>目前尚未新增任何家庭成員</p>
+          <button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增第一位家庭成員</button>
+        </div>
+      `;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = '請先新增至少 1 位家庭成員';
+      return;
+    }
+
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = `開始分析可申請福利（共 ${members.length} 位同住成員） →`;
+
+    container.innerHTML = members.map((m, index) => `
+      <div class="member-card">
+        <div class="member-header">
+          <span class="member-badge">家庭成員 #${index + 1} ${m.label ? '— ' + m.label : ''}</span>
+          <button type="button" class="btn btn-danger-sm" onclick="removeMember(${m.id})">✕ 刪除此成員</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>稱呼 / 備註</label>
+            <input type="text" value="${m.label || ''}" placeholder="如：爸爸、媽媽、大仔"
+              onchange="updateMember(${m.id}, 'label', this.value)">
+          </div>
+
+          <div class="form-group">
+            <label>家庭角色 / 關係</label>
+            <select onchange="updateMember(${m.id}, 'role', this.value)">
+              <option value="core_adult" ${m.role === 'core_adult' ? 'selected' : ''}>核心成人（戶主/父/母）</option>
+              <option value="spouse" ${m.role === 'spouse' ? 'selected' : ''}>配偶</option>
+              <option value="child" ${m.role === 'child' ? 'selected' : ''}>子女</option>
+              <option value="parent" ${m.role === 'parent' ? 'selected' : ''}>父母 / 祖父母</option>
+              <option value="other" ${m.role === 'other' ? 'selected' : ''}>其他同住親屬</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>年齡（歲）</label>
+            <input type="number" min="0" max="120" value="${m.age}"
+              onchange="updateMember(${m.id}, 'age', Number(this.value))">
+          </div>
+
+          <div class="form-group">
+            <label>婚姻狀況</label>
+            <select onchange="updateMember(${m.id}, 'marital', this.value)">
+              <option value="single" ${m.marital === 'single' ? 'selected' : ''}>未婚 / 離婚 / 喪偶 / 分居</option>
+              <option value="married" ${m.marital === 'married' ? 'selected' : ''}>已婚（與配偶同住）</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>每月工作/其他入息（HK$）</label>
+            <input type="number" min="0" value="${m.monthlyIncome}"
+              onchange="updateMember(${m.id}, 'monthlyIncome', Number(this.value))">
+          </div>
+
+          <div class="form-group">
+            <label>每月有薪工時（小時）</label>
+            <input type="number" min="0" max="744" value="${m.monthlyWorkHours}"
+              onchange="updateMember(${m.id}, 'monthlyWorkHours', Number(this.value))">
+          </div>
+
+          <div class="form-group">
+            <label>每月無償照顧時數（小時）</label>
+            <input type="number" min="0" max="744" value="${m.monthlyCareHours}"
+              onchange="updateMember(${m.id}, 'monthlyCareHours', Number(this.value))">
+          </div>
+
+          <div class="form-group">
+            <label>個人流動及非自住資產（HK$）</label>
+            <input type="number" min="0" value="${m.liquidAssets}"
+              onchange="updateMember(${m.id}, 'liquidAssets', Number(this.value))">
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <label class="checkbox-label">
+            <input type="checkbox" ${m.isStudent ? 'checked' : ''}
+              onchange="updateMember(${m.id}, 'isStudent', this.checked)">
+            全日制學生（中小學/幼稚園/大專）
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" ${m.isDisabled ? 'checked' : ''}
+              onchange="updateMember(${m.id}, 'isDisabled', this.checked)">
+            嚴重殘疾（醫生證明）
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" ${m.isWaitingCare ? 'checked' : ''}
+              onchange="updateMember(${m.id}, 'isWaitingCare', this.checked)">
+            正輪候社署資助長期護理服務
+          </label>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addMember(preset = null) {
+    members.push(preset || {
+      id: nextMemberId++,
+      label: '',
+      role: members.length === 0 ? 'core_adult' : 'child',
+      age: members.length === 0 ? 35 : 8,
+      marital: 'single',
+      monthlyIncome: 0,
+      monthlyWorkHours: 0,
+      monthlyCareHours: 0,
+      liquidAssets: 0,
+      isStudent: members.length > 0,
+      isDisabled: false,
+      isWaitingCare: false
+    });
+    renderMembers();
+  }
+
+  function removeMember(id) {
+    members = members.filter(m => m.id !== id);
+    renderMembers();
+  }
+
+  function updateMember(id, field, value) {
+    const member = members.find(m => m.id === id);
+    if (!member) return;
+    member[field] = value;
+    if (field === 'role' && value === 'spouse') member.marital = 'married';
+    if (field === 'age' && value < 15) { member.monthlyWorkHours = 0; member.monthlyCareHours = 0; }
+    renderMembers();
+  }
+
+  function resetAll() {
+    members = [];
+    nextMemberId = 1;
+    document.getElementById('monthlyRent').value = 0;
+    document.getElementById('ownerProperty').value = 0;
+    renderMembers();
+    goToInput();
+  }
+
+  function goToResults() {
+    if (members.length === 0) return;
+    evaluateAllSchemes();
+    document.getElementById('page-input').classList.remove('active');
+    document.getElementById('page-results').classList.add('active');
+    document.getElementById('step1-tab').classList.remove('active');
+    document.getElementById('step2-tab').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goToInput() {
+    document.getElementById('page-results').classList.remove('active');
+    document.getElementById('page-input').classList.add('active');
+    document.getElementById('step2-tab').classList.remove('active');
+    document.getElementById('step1-tab').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function evaluateAllSchemes() {
+    const monthlyRent = Math.max(0, Number(document.getElementById('monthlyRent').value) || 0);
+    const ownerProperty = Math.max(0, Number(document.getElementById('ownerProperty').value) || 0);
+
+    const totalMembers = members.length;
+    const totalIncome = members.reduce((sum, m) => sum + m.monthlyIncome, 0);
+    const totalWorkHours = members.reduce((sum, m) => sum + m.monthlyWorkHours, 0);
+    const totalLiquidAssets = members.reduce((sum, m) => sum + m.liquidAssets, 0);
+
+    const dependentChildren = members.filter(m => m.role === 'child' && m.marital === 'single' && (m.age < 18 || (m.age <= 25 && m.isStudent)));
+    const coreParents = members.filter(m => m.role === 'core_adult' || m.role === 'spouse');
+    const isSingleParent = dependentChildren.length >= 1 && coreParents.length === 1 && coreParents[0].marital === 'single';
+
+    const hasSenior60Plus = members.some(m => m.age >= 60);
+    const hasDisabled = members.some(m => m.isDisabled);
+    const isPropertyExemptInCSSA = hasSenior60Plus || hasDisabled;
+
+    const coreFamilyMembers = members.filter(m =>
+      m.role === 'core_adult' || m.role === 'spouse' ||
+      (m.role === 'child' && m.marital === 'single' && (m.age < 18 || m.isStudent)) ||
+      m.role === 'parent'
+    );
+    const coreScope = coreFamilyMembers.length > 0 ? coreFamilyMembers : members;
+    const coreIncome = coreScope.reduce((sum, m) => sum + m.monthlyIncome, 0);
+    const coreLiquidAssets = coreScope.reduce((sum, m) => sum + m.liquidAssets, 0);
+    const coreSeniors65 = coreScope.filter(m => m.age >= 65).length;
+
+    const students = members.filter(m => m.isStudent);
+    const eligibleSchemes = [];
+
+    // 1. 綜援
+    const cssaCountableAssets = isPropertyExemptInCSSA ? totalLiquidAssets : (totalLiquidAssets + ownerProperty);
+    const cssaAssetCap = isPropertyExemptInCSSA ? getBySize(RULES_2026.cssa.assetLimitElderlyDisabled, totalMembers) : getBySize(RULES_2026.cssa.assetLimitAble, totalMembers);
+
+    let cssaStandardSum = 0;
+    const cssaBreakdown = [];
+    members.forEach((m, idx) => {
+      const mTitle = m.label || `成員#${idx + 1}`;
+      let rate = 0, label = '';
+      if (m.age >= 60 || m.isDisabled) {
+        rate = RULES_2026.cssa.standardElderlyOrDisabled;
+        label = `${mTitle}(長者/殘疾) $${rate.toLocaleString()}`;
+      } else if (m.age < 18 || m.isStudent) {
+        rate = RULES_2026.cssa.standardChildOrStudent;
+        label = `${mTitle}(兒童/學生) $${rate.toLocaleString()}`;
+      } else {
+        rate = totalMembers === 1 ? RULES_2026.cssa.standardSingleAdult : RULES_2026.cssa.standardFamilyAdult;
+        label = `${mTitle}(健全成人) $${rate.toLocaleString()}`;
+      }
+      cssaStandardSum += rate;
+      cssaBreakdown.push(label);
+    });
+
+    if (isSingleParent) {
+      cssaStandardSum += RULES_2026.cssa.singleParentSupplement;
+      cssaBreakdown.push(`單親補助金 $${RULES_2026.cssa.singleParentSupplement}`);
+    }
+
+    const cssaRentAllowance = Math.min(monthlyRent, getBySize(RULES_2026.cssa.rentMax, totalMembers));
+    const cssaTotalNeeds = cssaStandardSum + cssaRentAllowance;
+    const cssaEstimatedCash = Math.max(0, cssaTotalNeeds - totalIncome);
+
+    const cssaGracePeriodEligible = !isPropertyExemptInCSSA && ownerProperty > 0 && totalLiquidAssets <= cssaAssetCap && cssaEstimatedCash > 0;
+    const cssaNormalEligible = cssaCountableAssets <= cssaAssetCap && cssaEstimatedCash > 0;
+
+    if (cssaNormalEligible || cssaGracePeriodEligible) {
+      eligibleSchemes.push({
+        id: 'cssa', type: 'monthly_cash',
+        name: '綜合社會保障援助（綜援）', dept: '社會福利署（全戶審查）',
+        badge: cssaGracePeriodEligible ? '首12個月寬限期合資格' : '合資格（按月發放）',
+        amountText: `預計每月約 HK$${cssaEstimatedCash.toLocaleString()}`, monthlyValue: cssaEstimatedCash,
+        detail: `全戶認可需要總額 HK$${cssaTotalNeeds.toLocaleString()}（${cssaBreakdown.join(' ＋ ')} ＋ 認可租金津貼 HK$${cssaRentAllowance.toLocaleString()}），減去全戶月入 HK$${totalIncome.toLocaleString()}。` + (isPropertyExemptInCSSA && ownerProperty > 0 ? ' 自住物業已獲全數豁免。' : ''),
+        note: '註：綜援受助人另有機會獲發按實際需要計算之「指定特別津貼」。' + (cssaGracePeriodEligible ? ' 提醒：因全戶無60歲以上或殘疾成員，自住物業僅在首12個月寬限期內獲豁免。' : '')
+      });
+    }
+
+    // 2. 長生津
+    const seniors65 = members.filter(m => m.age >= 65);
+    let oalaEligibleCount = 0, oalaEligible75Plus = false;
+    const oalaQualifiedNames = [];
+
+    if (seniors65.length > 0) {
+      const marriedSeniors = seniors65.filter(m => m.marital === 'married');
+      const singleSeniors = seniors65.filter(m => m.marital !== 'married');
+
+      singleSeniors.forEach(s => {
+        const mTitle = s.label || `成員#${members.indexOf(s) + 1}`;
+        if (s.monthlyIncome <= RULES_2026.oala.singleIncomeLimit && s.liquidAssets <= RULES_2026.oala.singleAssetLimit) {
+          oalaEligibleCount++;
+          if (s.age >= 75) oalaEligible75Plus = true;
+          oalaQualifiedNames.push(`${mTitle}(${s.age}歲，單身審查)`);
+        }
+      });
+
+      if (marriedSeniors.length > 0) {
+        const coupleIncome = marriedSeniors.reduce((sum, m) => sum + m.monthlyIncome, 0);
+        const coupleAssets = marriedSeniors.reduce((sum, m) => sum + m.liquidAssets, 0);
+        if (coupleIncome <= RULES_2026.oala.coupleIncomeLimit && coupleAssets <= RULES_2026.oala.coupleAssetLimit) {
+          marriedSeniors.forEach(s => {
+            const mTitle = s.label || `成員#${members.indexOf(s) + 1}`;
+            oalaEligibleCount++;
+            if (s.age >= 75) oalaEligible75Plus = true;
+            oalaQualifiedNames.push(`${mTitle}(${s.age}歲，夫婦合併審查)`);
+          });
+        }
+      }
+    }
+
+    if (oalaEligibleCount > 0) {
+      const oalaTotal = oalaEligibleCount * RULES_2026.oala.amount;
+      const isMutexWithCssa = cssaNormalEligible;
+      eligibleSchemes.push({
+        id: 'oala', type: isMutexWithCssa ? 'mutex' : 'monthly_cash',
+        name: '長者生活津貼（長生津）', dept: '社會福利署（個人 / 夫婦審查）',
+        badge: isMutexWithCssa ? '合資格（與綜援互斥）' : '合資格（按月發放）',
+        amountText: `每月 HK$${oalaTotal.toLocaleString()}（每人 $4,345 × ${oalaEligibleCount}人）`,
+        monthlyValue: isMutexWithCssa ? 0 : oalaTotal,
+        detail: `合資格成員：${oalaQualifiedNames.join('、')}。只計算長者本人及配偶入息與流動資產，自住物業及同住子女收入獲豁免。`,
+        note: isMutexWithCssa ? '提醒：長生津不可與綜援同時領取。' : ''
+      });
+    }
+
+    // 3. 生果金
+    const seniors70 = members.filter(m => m.age >= 70);
+    if (seniors70.length > 0) {
+      const oaaTotal = seniors70.length * RULES_2026.oaa.amount;
+      const isMutex = cssaNormalEligible || oalaEligibleCount > 0;
+      const names = seniors70.map(s => `${s.label || '成員#' + (members.indexOf(s) + 1)}(${s.age}歲)`).join('、');
+      eligibleSchemes.push({
+        id: 'oaa', type: isMutex ? 'mutex' : 'monthly_cash',
+        name: '高齡津貼（生果金）', dept: '社會福利署（個人審查）',
+        badge: isMutex ? '合資格（與長生津/綜援互斥）' : '合資格（按月發放）',
+        amountText: `每月 HK$${oaaTotal.toLocaleString()}（每人 $1,675 × ${seniors70.length}人）`,
+        monthlyValue: isMutex ? 0 : oaaTotal,
+        detail: `合資格成員：${names}。年滿70歲且符合居港年期即可申請，完全免入息及資產審查。`,
+        note: isMutex ? '提醒：生果金與長生津及綜援互斥，建議優先申請金額較高者。' : ''
+      });
+    }
+
+    // 4. 傷殘津貼
+    const disabledMembers = members.filter(m => m.isDisabled);
+    if (disabledMembers.length > 0) {
+      const daMin = disabledMembers.length * RULES_2026.da.normalAmount;
+      const daMax = disabledMembers.length * RULES_2026.da.higherAmount;
+      const isMutex = cssaNormalEligible || oalaEligibleCount > 0 || seniors70.length > 0;
+      const names = disabledMembers.map(d => `${d.label || '成員#' + (members.indexOf(d) + 1)}(${d.age}歲)`).join('、');
+      eligibleSchemes.push({
+        id: 'da', type: isMutex ? 'mutex' : 'monthly_cash',
+        name: '公共福利金計劃 — 傷殘津貼', dept: '社會福利署（個人審查）',
+        badge: isMutex ? '合資格（與綜援/長生津/生果金互斥）' : '合資格（按月發放）',
+        amountText: `每月 HK$${daMin.toLocaleString()} – HK$${daMax.toLocaleString()}`,
+        monthlyValue: isMutex ? 0 : daMin,
+        detail: `合資格成員：${names}。須經醫生證明為嚴重殘疾，免入息及資產審查。`,
+        note: isMutex ? '提醒：傷殘津貼不可與綜援、長生津或生果金同時領取。' : ''
+      });
+    }
+
+    // 5. 照顧者津貼
+    const careRecipients = members.filter(m => m.isWaitingCare || m.isDisabled);
+    const qualifiedCarers = members.filter(m => m.monthlyCareHours >= 80 && !(m.isWaitingCare && careRecipients.length === 1));
+    const carerIncomeCap = getBySize(RULES_2026.carer.incomeLimit, totalMembers);
+
+    if (careRecipients.length > 0 && qualifiedCarers.length > 0 && totalIncome <= carerIncomeCap) {
+      const topCarer = qualifiedCarers.sort((a, b) => b.monthlyCareHours - a.monthlyCareHours)[0];
+      const isDouble = careRecipients.length >= 2 && topCarer.monthlyCareHours >= 120;
+      const carerAmount = isDouble ? RULES_2026.carer.doubleAmount : RULES_2026.carer.singleAmount;
+      const isMutex = cssaNormalEligible || oalaEligibleCount > 0;
+      const carerName = topCarer.label || `成員#${members.indexOf(topCarer) + 1}`;
+
+      eligibleSchemes.push({
+        id: 'carer', type: isMutex ? 'mutex' : 'monthly_cash',
+        name: '照顧者生活津貼（護老者 / 殘疾人士照顧者）', dept: '社會福利署（全戶入息審查，免資產審查）',
+        badge: isMutex ? '合資格（照顧者如領綜援/長生津不可兼領）' : '合資格（按月發放）',
+        amountText: `每月 HK$${carerAmount.toLocaleString()}${isDouble ? '（照顧2位或以上且達120小時）' : ''}`,
+        monthlyValue: isMutex ? 0 : carerAmount,
+        detail: `照顧者（${carerName}）每月提供 ${topCarer.monthlyCareHours} 小時照顧，全戶月入 HK$${totalIncome.toLocaleString()} ≤ 上限 HK$${carerIncomeCap.toLocaleString()}，免資產審查。`,
+        note: isMutex ? '提醒：若照顧者本人領取綜援或長生津則不可兼領。' : ''
+      });
+    }
+
+    // 6. 在職家庭津貼
+    const requiredWorkHours = isSingleParent ? 36 : 144;
+    const wfaAssetCap = getBySize(RULES_2026.wfa.assetLimit, totalMembers);
+    const wfaFullCap = getBySize(RULES_2026.wfa.incomeFull, totalMembers);
+    const wfa34Cap = getBySize(RULES_2026.wfa.incomeThreeQuarter, totalMembers);
+    const wfaHalfCap = getBySize(RULES_2026.wfa.incomeHalf, totalMembers);
+
+    if (totalWorkHours >= requiredWorkHours && totalLiquidAssets <= wfaAssetCap && totalIncome <= wfaHalfCap) {
+      let tier = '半額', base = RULES_2026.wfa.baseAllowanceHalf, childRate = RULES_2026.wfa.childAllowanceHalf;
+      if (totalIncome <= wfaFullCap) { tier = '全額'; base = RULES_2026.wfa.baseAllowanceFull; childRate = RULES_2026.wfa.childAllowanceFull; }
+      else if (totalIncome <= wfa34Cap) { tier = '3/4 額'; base = RULES_2026.wfa.baseAllowanceThreeQuarter; childRate = RULES_2026.wfa.childAllowanceThreeQuarter; }
+      const wfaTotal = base + (dependentChildren.length * childRate);
+      const isMutex = cssaNormalEligible;
+
+      eligibleSchemes.push({
+        id: 'wfa', type: isMutex ? 'mutex' : 'monthly_cash',
+        name: `在職家庭津貼（職津 — ${tier}）`, dept: '在職家庭及學生資助事務處（全戶審查）',
+        badge: isMutex ? '合資格（與綜援互斥）' : `合資格（${tier}・按月發放）`,
+        amountText: `預計每月 HK$${wfaTotal.toLocaleString()}（基本 $${base} ＋ ${dependentChildren.length}名兒童津貼）`,
+        monthlyValue: isMutex ? 0 : wfaTotal,
+        detail: `全戶總工時 ${totalWorkHours} 小時（≥ ${requiredWorkHours}小時）、月入 HK$${totalIncome.toLocaleString()}、流動資產 HK$${totalLiquidAssets.toLocaleString()}（自住物業豁免）。`,
+        note: isMutex ? '提醒：職津與綜援不可同時領取。' : ''
+      });
+    }
+
+    // 7 & 8. 書簿津貼 & 上網費津貼
+    const coreSize = coreScope.length;
+    const divisor = (isSingleParent && (coreSize === 2 || coreSize === 3)) ? (coreSize + 2) : (coreSize + 1);
+    const afi = (coreIncome * 12) / divisor;
+    const afiFullCap = coreSize === 3 ? RULES_2026.textbook.afiFull3Person : (coreSize === 4 ? RULES_2026.textbook.afiFull4Person : RULES_2026.textbook.afiFullDefault);
+
+    if (students.length > 0 && afi <= RULES_2026.textbook.afiHalfLimit) {
+      const textbookTier = afi <= afiFullCap ? '全額津貼' : '半額津貼';
+      eligibleSchemes.push({
+        id: 'textbook', type: 'annual',
+        name: `學校書簿津貼計劃（${textbookTier}）`, dept: '學生資助處（核心家庭入息審查，免資產審查）',
+        badge: '按年發放（不折算月均）',
+        amountText: `按年發放 — 獲批「${textbookTier}」`, monthlyValue: 0,
+        detail: `核心家庭調整後家庭收入（AFI）為 HK$${Math.round(afi).toLocaleString()}（核心成員 ${coreSize} 人），符合${textbookTier}資格。`
+      });
+
+      const netAmount = textbookTier === '全額津貼' ? RULES_2026.internetSubsidy.fullAmount : RULES_2026.internetSubsidy.halfAmount;
+      eligibleSchemes.push({
+        id: 'internet', type: 'annual',
+        name: `學生上網費津貼（${textbookTier}）`, dept: '學生資助處（按戶按年發放）',
+        badge: '按年發放（不折算月均）',
+        amountText: `按年發放 — 每年 HK$${netAmount.toLocaleString()}`, monthlyValue: 0,
+        detail: `凡符合學校書簿津貼資格之家庭，可同時獲發上網費津貼。`
+      });
+    }
+
+    // 9. 學生津貼 $2,500
+    if (students.length > 0) {
+      const totalStudentGrant = students.length * RULES_2026.studentGrant.amountPerStudent;
+      eligibleSchemes.push({
+        id: 'student_grant', type: 'annual',
+        name: '學生津貼（免入息及資產審查）', dept: '教育局（按每名合資格學生發放）',
+        badge: '按年發放（不折算月均）',
+        amountText: `按年發放 — 每年 HK$${totalStudentGrant.toLocaleString()}（每名學生 $2,500 × ${students.length}人）`, monthlyValue: 0,
+        detail: `家中有 ${students.length} 名全日制學生，每年無須經濟審查即可獲發放。`
+      });
+    }
+
+    // 10. 醫療減免
+    const medAssetCap = getBySize(RULES_2026.medicalWaiver.baseAssetLimit, coreSize) + (coreSeniors65 * RULES_2026.medicalWaiver.elderlyAssetBonus);
+    const medFullCap = getBySize(RULES_2026.medicalWaiver.incomeFull, coreSize);
+    const medHalfCap = getBySize(RULES_2026.medicalWaiver.incomeHalf, coreSize);
+
+    if (cssaNormalEligible || oalaEligible75Plus) {
+      eligibleSchemes.push({
+        id: 'medical', type: 'waiver',
+        name: '公立醫院及診所醫療費用減免（自動全免資格）', dept: '醫院管理局 / 社會福利署',
+        badge: '費用全免（無須另行經濟審查）',
+        amountText: '公立醫院急症室、專科門診、住院及藥費「全數豁免」', monthlyValue: 0,
+        detail: cssaNormalEligible ? '全戶符合綜援資格，可自動豁免公立醫院醫療費用。' : '家中有75歲或以上成員符合長生津資格，該成員可自動獲豁免公立醫院醫療費用。'
+      });
+    } else if (coreLiquidAssets <= medAssetCap && coreIncome <= medHalfCap) {
+      const waiverLevel = coreIncome <= medFullCap ? '全額減免' : '半額減免';
+      eligibleSchemes.push({
+        id: 'medical', type: 'waiver',
+        name: `公立醫院及診所醫療費用減免（${waiverLevel}）`, dept: '醫院管理局（核心家庭審查）',
+        badge: `費用減免（${waiverLevel}）`,
+        amountText: `公立醫院及門診收費可獲「${waiverLevel}」`, monthlyValue: 0,
+        detail: `核心家庭（${coreSize}人）月入 HK$${coreIncome.toLocaleString()}，流動資產 HK$${coreLiquidAssets.toLocaleString()} ≤ 上限 HK$${medAssetCap.toLocaleString()}。`
+      });
+    }
+
+    renderResultsPage(eligibleSchemes, { totalMembers, totalIncome, totalLiquidAssets, ownerProperty, isSingleParent, isPropertyExemptInCSSA });
+  }
+
+  function renderResultsPage(eligibleSchemes, meta) {
+    const tags = [
+      `同住人數：${meta.totalMembers} 人`,
+      `全戶月入：HK$${meta.totalIncome.toLocaleString()}`,
+      `全戶流動資產：HK$${meta.totalLiquidAssets.toLocaleString()}`,
+      meta.isSingleParent ? '自動識別：單親家庭（適用寬減門檻）' : '家庭結構：一般/雙親家庭'
+    ];
+    if (meta.ownerProperty > 0) tags.push(meta.isPropertyExemptInCSSA ? '自住物業：全數豁免計算' : '自住物業：一般綜援計入/其他津貼豁免');
+
+    document.getElementById('auto-tags').innerHTML = tags.map((t, i) => `<span class="tag ${i >= 3 ? 'highlight' : ''}">${t}</span>`).join('');
+
+    const monthlyCashSchemes = eligibleSchemes.filter(s => s.type === 'monthly_cash');
+    const annualSchemes = eligibleSchemes.filter(s => s.type === 'annual');
+    const waiverSchemes = eligibleSchemes.filter(s => s.type === 'waiver');
+    const optimalMonthlyCash = monthlyCashSchemes.reduce((sum, s) => sum + s.monthlyValue, 0);
+
+    document.getElementById('summary-cards').innerHTML = `
+      <div class="stat-box cash">
+        <div class="stat-label">預計每月現金津貼總額</div>
+        <div class="stat-value">HK$${optimalMonthlyCash.toLocaleString()}</div>
+        <div class="stat-sub">已排除互斥津貼重複計算（共 ${monthlyCashSchemes.length} 項按月發放）</div>
+      </div>
+      <div class="stat-box annual">
+        <div class="stat-label">按年發放津貼項目</div>
+        <div class="stat-value">${annualSchemes.length} 項</div>
+        <div class="stat-sub">按學年/年度一次性發放，不折算月均</div>
+      </div>
+      <div class="stat-box waiver">
+        <div class="stat-label">費用減免資格</div>
+        <div class="stat-value">${waiverSchemes.length > 0 ? '合資格' : '未適用'}</div>
+        <div class="stat-sub">${waiverSchemes.length > 0 ? waiverSchemes[0].badge : '暫未達醫療減免門檻'}</div>
+      </div>
+    `;
+
+    const resultsContainer = document.getElementById('results-list');
+    if (eligibleSchemes.length === 0) {
+      resultsContainer.innerHTML = `<div class="empty-box" style="background: white;"><p style="font-weight: 700; color: var(--text);">暫未發現符合 2026 門檻的福利計劃</p><button type="button" class="btn btn-primary" onclick="goToInput()">← 返回修改家庭資料</button></div>`;
+      return;
+    }
+
+    resultsContainer.innerHTML = eligibleSchemes.map(item => {
+      let cardClass = 'result-card', pillClass = 'pill pill-success';
+      if (item.type === 'annual') { cardClass += ' annual'; pillClass = 'pill pill-annual'; }
+      if (item.type === 'waiver') { cardClass += ' waiver'; pillClass = 'pill pill-waiver'; }
+      if (item.type === 'mutex') { cardClass += ' mutex'; pillClass = 'pill pill-mutex'; }
+      return `
+        <div class="${cardClass}">
+          <div class="result-top">
+            <div><div class="result-title">${item.name}</div><div class="result-dept">${item.dept}</div></div>
+            <span class="${pillClass}">${item.badge}</span>
+          </div>
+          <div class="result-amount">${item.amountText}</div>
+          <div class="result-detail">${item.detail}</div>
+          ${item.note ? `<div class="result-note">${item.note}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================== 與父層主殼通訊 (載入存檔、匯入家庭成員、匯出存檔) ====================
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || !msg.type) return;
+
+    if (msg.type === 'LOAD_WELFARE_DATA' && msg.payload) {
+      members = msg.payload.members || [];
+      nextMemberId = members.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
+      document.getElementById('monthlyRent').value = msg.payload.monthlyRent || 0;
+      document.getElementById('ownerProperty').value = msg.payload.ownerProperty || 0;
+      renderMembers();
+    } else if (msg.type === 'IMPORT_FAMILY_MEMBERS' && Array.isArray(msg.payload)) {
+      if (members.length > 0 && !confirm("這將會以家計通的成員名單覆蓋目前列表，確定匯入嗎？")) return;
+      members = [];
+      nextMemberId = 1;
+      msg.payload.forEach((fm, idx) => {
+        const isChild = fm.name.includes('仔') || fm.name.includes('女') || fm.emoji === '👦🏻' || fm.emoji === '👧🏻';
+        const isElder = fm.name.includes('婆') || fm.name.includes('公') || fm.name.includes('爺') || fm.name.includes('嫲') || fm.emoji === '👴🏻' || fm.emoji === '👵🏻';
+        members.push({
+          id: nextMemberId++,
+          label: `${fm.emoji} ${fm.name}`,
+          role: isChild ? 'child' : (isElder ? 'parent' : (idx === 0 ? 'core_adult' : 'spouse')),
+          age: isChild ? 10 : (isElder ? 70 : 38),
+          marital: (!isChild && !isElder && msg.payload.length >= 2) ? 'married' : 'single',
+          monthlyIncome: 0,
+          monthlyWorkHours: 0,
+          monthlyCareHours: 0,
+          liquidAssets: 0,
+          isStudent: isChild,
+          isDisabled: false,
+          isWaitingCare: false
+        });
+      });
+      renderMembers();
+      goToInput();
+      alert(`✅ 已從家計通匯入 ${members.length} 位家庭成員！請補填各人年齡、工時與入息即可分析。`);
+    } else if (msg.type === 'REQUEST_WELFARE_DATA') {
+      window.parent.postMessage({
+        type: 'EXPORT_WELFARE_DATA',
+        payload: {
+          members,
+          monthlyRent: Number(document.getElementById('monthlyRent').value) || 0,
+          ownerProperty: Number(document.getElementById('ownerProperty').value) || 0,
+          updatedAt: new Date().toISOString()
+        }
+      }, '*');
+    }
+  });
+
+  renderMembers();
+</script>
+</body>
+</html>
