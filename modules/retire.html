@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港退休準備規劃器 (堆疊應付能力 + 積蓄淨餘走勢 + 分類回報率)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-16">
+  <header class="bg-slate-900 text-white py-6 px-4 shadow-md">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-semibold">香港本地化模型 · SSF 評估架構</span>
+          <span id="retireSyncBadge" class="text-xs bg-white/10 text-teal-200 px-2.5 py-1 rounded-full font-medium">📡 正在讀取個人基準檔案...</span>
+        </div>
+        <h1 class="text-2xl font-bold mt-2">退休準備、開支應付能力與積蓄淨餘模擬器</h1>
+      </div>
+      <p class="text-sm text-slate-300 max-w-md">
+        已自動預填個人基準資料與家計通開支；您可隨時直接修改數字測試不同情境，不影響中央檔案。
+      </p>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 mt-8 space-y-8">
+    <!-- STAGE 1 -->
+    <section id="stage1" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">第一階段：輸入收支、資產及分類回報率</h2>
+          <p class="text-sm text-slate-500 mt-1">請直接輸入真實數字（不設無痛滑桿），分別評估投資與銀行存款的預期回報</p>
+        </div>
+        <span class="text-xs font-medium bg-slate-100 text-slate-600 px-3 py-1 rounded-lg">假設通脹：2.5% / 年</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div class="space-y-6">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-4">
+            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center">1</span>
+              基本資料與長生津審查資格
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">現時年齡</label>
+                <input type="number" id="currentAge" value="42" min="18" max="80" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">目標退休年齡</label>
+                <input type="number" id="retireAge" value="62" min="45" max="80" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">長生津審查類別</label>
+                <select id="maritalStatus" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm">
+                  <option value="single">單身人士 (資產上限 ~$40.6萬)</option>
+                  <option value="couple">已婚夫婦合併 (資產上限 ~$61.6萬)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">自住物業（豁免資產審查）</label>
+                <select id="hasProperty" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm">
+                  <option value="yes">持有自住物業</option>
+                  <option value="no">租樓 / 無自住物業</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-4">
+            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center">2</span>
+              在職期間現金流（收入減開支 = 每月儲蓄）
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">每月稅後實收 (HK$)</label>
+                <input type="number" id="monthlyIncome" value="36000" step="500" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold" oninput="updateLiveSummary()" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">現時每月總開支 (HK$)</label>
+                <input type="number" id="currentExpense" value="25000" step="500" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold" oninput="updateLiveSummary()" />
+              </div>
+            </div>
+
+            <div id="savingsBox" class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+              <span class="text-xs font-medium text-emerald-800">推算現時每月可儲蓄金額：</span>
+              <span id="monthlySavingsDisplay" class="text-base font-bold text-emerald-700">$11,000 / 月</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-xs text-slate-600 mb-1">
+                  <span>儲蓄撥入投資比例 (%)</span>
+                  <span id="cashPctLabel" class="text-slate-400">存款 40%</span>
+                </div>
+                <input type="number" id="investRatio" value="60" min="0" max="100" step="5" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold" oninput="updateLiveSummary()" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">預期年薪增長 (%)</label>
+                <input type="number" id="salaryGrowth" value="3.5" min="0" max="15" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+              </div>
+            </div>
+            <p id="splitDollarText" class="text-xs text-slate-500">每月分配：$6,600 投資 + $4,400 銀行存款</p>
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-4">
+            <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-xs flex items-center justify-center">3</span>
+              現有資產與分類預期回報率（投資 vs 銀行）
+            </h3>
+
+            <div class="bg-white p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">現有銀行存款 (HK$)</label>
+                <input type="number" id="currentCash" value="250000" step="10000" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sky-700 mb-1">銀行存款預期年利率 (%)</label>
+                <input type="number" id="bankReturnRate" value="1.5" min="0" max="10" step="0.25" class="w-full px-2.5 py-1.5 border border-sky-300 rounded font-semibold bg-sky-50/40" />
+                <span class="text-[10px] text-slate-400">活期/定期平均年息（抗通脹能力較弱）</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">現有個人投資組合 (HK$)</label>
+                <input type="number" id="currentInvest" value="350000" step="10000" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-emerald-700 mb-1">個人投資預期年回報 (%)</label>
+                <input type="number" id="investReturnRate" value="5.5" min="0" max="15" step="0.5" class="w-full px-2.5 py-1.5 border border-emerald-300 rounded font-semibold bg-emerald-50/40" />
+                <span class="text-[10px] text-slate-400">股票/債券/收息基金組合（需承擔波動）</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">現有 MPF 總結餘 (HK$)</label>
+                <input type="number" id="currentMpf" value="400000" step="10000" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">MPF 基金取向（65歲解鎖）</label>
+                <select id="mpfProfile" class="w-full px-2.5 py-1.5 border border-slate-300 rounded text-sm">
+                  <option value="0.06">進取/股票基金 (~6.0%/年)</option>
+                  <option value="0.048" selected>預設投資策略 DIS (~4.8%/年)</option>
+                  <option value="0.02">保守基金 (~2.0%/年)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="bg-sky-50/70 p-4 rounded-xl border border-sky-200 space-y-3">
+            <h3 class="font-semibold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center">4</span>
+              退休後預期穩定支援（今日價值計算）
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white p-3 rounded-lg border border-sky-100">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">家人支援 / 子女家用 (HK$/月)</label>
+                <input type="number" id="familySupport" value="2000" step="500" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
+                <span class="text-[11px] text-slate-400 block mt-1">註：子女家用一般不計入長生津入息審查</span>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-sky-100">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">其他被動收入 (HK$/月)</label>
+                <input type="number" id="otherIncome" value="0" step="500" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
+                <span class="text-[11px] text-slate-400 block mt-1">如私營年金、收租等（計入入息審查）</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50/60 p-5 rounded-xl border border-amber-200/80 space-y-3">
+            <h3 class="font-semibold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-amber-600 text-white text-xs flex items-center justify-center">5</span>
+              退休後每月開支預算拆解（今日價值）
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <label class="text-xs font-semibold text-slate-700 block mb-1">A. 住屋與家居雜費</label>
+                <input type="number" id="expHousing" value="4000" step="200" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" oninput="updateLiveSummary()" />
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <label class="text-xs font-semibold text-slate-700 block mb-1">B. 日常膳食與交通</label>
+                <input type="number" id="expDaily" value="5500" step="200" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" oninput="updateLiveSummary()" />
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <label class="text-xs font-semibold text-slate-700 block mb-1">C. 醫療保險與保健</label>
+                <input type="number" id="expMedical" value="3000" step="200" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" oninput="updateLiveSummary()" />
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <label class="text-xs font-semibold text-slate-700 block mb-1">D. 生活質素與社交</label>
+                <input type="number" id="expLeisure" value="3500" step="200" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" oninput="updateLiveSummary()" />
+              </div>
+            </div>
+            <div class="pt-2 border-t border-amber-200 flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-700">退休後每月預期總開支（今日價值）：</span>
+              <span id="totalRetireExpDisplay" class="text-xl font-bold text-slate-900">$16,000 / 月</span>
+            </div>
+          </div>
+
+          <button onclick="runSimulation()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition text-base">
+            開始運算：生成「開支應付圖」與「積蓄淨餘走勢」 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section id="stage2" class="hidden space-y-6">
+      <div id="shortfallHeroBanner" class="rounded-2xl p-6 border-2 shadow-sm transition-all">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span id="shortfallBadge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full"></span>
+            <h3 id="shortfallHeadline" class="text-xl md:text-2xl font-extrabold mt-2"></h3>
+            <p id="shortfallSubtext" class="text-sm mt-1 opacity-90"></p>
+          </div>
+          <div class="bg-white/90 px-4 py-3 rounded-xl border border-black/10 text-right shrink-0">
+            <div class="text-xs text-slate-500">100歲前累計財務總缺口</div>
+            <div id="totalCumulativeShortfall" class="text-xl font-black text-rose-600">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-400">充足性 Sufficiency</span>
+            <span id="scoreSuff" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+          </div>
+          <p id="shortfallAgeDisplay" class="text-lg font-extrabold text-slate-900 mt-2"></p>
+          <p class="text-[11px] text-slate-500 mt-1">檢視收入與積蓄能否支撐至 90 歲以上。</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-400">安全性 Safety</span>
+            <span id="scoreSafe" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+          </div>
+          <p id="guaranteedRatioDisplay" class="text-lg font-extrabold text-slate-900 mt-2"></p>
+          <p class="text-[11px] text-slate-500 mt-1">非積蓄收入（政府/家人/年金）覆蓋率。</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-400">靈活性 Flexibility</span>
+            <span id="scoreFlex" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+          </div>
+          <p id="liquidAt65Display" class="text-lg font-extrabold text-slate-900 mt-2"></p>
+          <p class="text-[11px] text-slate-500 mt-1">65歲應急流動資金（投資已打7折折讓）。</p>
+        </div>
+
+        <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-sm">
+          <span class="text-xs font-bold text-emerald-400">100 歲最終積蓄淨餘</span>
+          <p id="netBalanceAt100Display" class="text-lg font-extrabold mt-2">$0</p>
+          <p id="netBalanceAtRetireDisplay" class="text-[11px] text-slate-300 mt-1"></p>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">圖表一：每年「實際應付開支能力」vs「預期開支線」</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              堆疊棒形由<strong>政府收入 + 家人支援 + 其他收入 + 動用積蓄</strong>組成；當棒形低於<span class="text-rose-600 font-bold">紅色預期開支線</span>，落差即為財務缺口。
+            </p>
+          </div>
+          <div class="text-xs bg-indigo-50 text-indigo-800 px-3 py-2 rounded-lg border border-indigo-100 shrink-0">
+            <span id="oalaTriggerBadge" class="font-semibold"></span>
+          </div>
+        </div>
+        <div class="h-80 w-full">
+          <canvas id="coverageStackedChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">圖表二：每年年末「積蓄淨餘數額」走勢（存款 + 投資 + MPF）</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              顯示每年扣除生活提領後剩餘的<strong>銀行存款、個人投資及 MPF 淨餘額</strong>（虛線為長生津資產審查上限，資產跌破虛線即自動觸發長生津）。
+            </p>
+          </div>
+        </div>
+        <div class="h-72 w-full">
+          <canvas id="netBalanceChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-white p-6 md:p-8 rounded-2xl shadow-md space-y-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">第二階段：現實代價推演</span>
+          <h3 class="text-xl font-bold mt-1">測試不同調整對「開支覆蓋」與「積蓄淨餘」的影響</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-emerald-300 text-sm">策略 A：現時每月削減開支，增加儲蓄</h4>
+              <input type="checkbox" id="stratCutSpend" onchange="runSimulation()" class="w-5 h-5 accent-emerald-500 rounded cursor-pointer" />
+            </div>
+            <p class="text-xs text-slate-300">退休前每月願意少花多少錢，按比例撥入投資與銀行存款？</p>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">每月多儲 HK$</span>
+              <input type="number" id="extraSaveAmount" value="3000" step="500" onchange="runSimulation()" class="w-28 px-2.5 py-1 bg-slate-900 border border-slate-600 rounded text-sm font-bold text-white" />
+            </div>
+          </div>
+
+          <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-sky-300 text-sm">策略 B：65歲投保「香港年金」（計入其他收入 + 豁免資產）</h4>
+              <input type="checkbox" id="stratAnnuity" onchange="runSimulation()" class="w-5 h-5 accent-sky-500 rounded cursor-pointer" />
+            </div>
+            <p class="text-xs text-slate-300">將部分積蓄轉為香港年金，把「積蓄淨餘」轉化為終身「其他收入」，同時豁免長生津資產審查：</p>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">投保金額 HK$</span>
+              <input type="number" id="annuityAmount" value="500000" step="100000" onchange="runSimulation()" class="w-32 px-2.5 py-1 bg-slate-900 border border-slate-600 rounded text-sm font-bold text-white" />
+            </div>
+          </div>
+
+          <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-amber-300 text-sm">策略 C：退休首 5 年轉做兼職（增加其他收入）</h4>
+              <input type="checkbox" id="stratPartTime" onchange="runSimulation()" class="w-5 h-5 accent-amber-500 rounded cursor-pointer" />
+            </div>
+            <p class="text-xs text-slate-300">退休後首 5 年從事輕鬆兼職，減慢積蓄淨餘下跌速度：</p>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">兼職月薪 HK$</span>
+              <input type="number" id="partTimeIncome" value="8000" step="1000" onchange="runSimulation()" class="w-28 px-2.5 py-1 bg-slate-900 border border-slate-600 rounded text-sm font-bold text-white" />
+            </div>
+          </div>
+
+          <div class="bg-slate-800 p-4 rounded-xl border border-rose-900/60 space-y-3">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-rose-400 text-sm">壓力測試：退休首年遇上股災 (-30%)</h4>
+              <input type="checkbox" id="stratCrash" onchange="runSimulation()" class="w-5 h-5 accent-rose-500 rounded cursor-pointer" />
+            </div>
+            <p class="text-xs text-slate-300">模擬退休第一年「個人投資與股票 MPF」暴跌 30%（銀行存款不受影響），檢視緩衝能力。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">退休後逐年收支結構與「積蓄淨餘」明細表</h3>
+            <p class="text-xs text-slate-500">同時列出四大收入/提領來源、預期開支缺口，以及年末剩餘的銀行存款、投資與 MPF 淨餘額</p>
+          </div>
+          <button onclick="toggleTableFilter()" id="filterTableBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 self-start">
+            只看出現缺口的年份
+          </button>
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-3 font-bold">年份 (年齡)</th>
+                <th class="py-3 px-3 font-bold text-blue-700">政府收入</th>
+                <th class="py-3 px-3 font-bold text-teal-700">家人支援</th>
+                <th class="py-3 px-3 font-bold text-amber-700">其他收入</th>
+                <th class="py-3 px-3 font-bold text-emerald-700">動用積蓄</th>
+                <th class="py-3 px-3 font-bold">預期開支</th>
+                <th class="py-3 px-3 font-bold text-indigo-800 bg-indigo-50/50">積蓄淨餘總額<br/><span class="text-[10px] font-normal text-slate-500">(存款 / 投資 / MPF)</span></th>
+                <th class="py-3 px-3 font-bold text-right">財務缺口 / 狀態</th>
+              </tr>
+            </thead>
+            <tbody id="cashflowTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CURRENT_YEAR = 2026;
+    let coverageChartInstance = null;
+    let balanceChartInstance = null;
+    let showOnlyShortfall = false;
+    let simulationRows = [];
+    let hasUserEdited = false;
+
+    document.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', () => { hasUserEdited = true; });
+    });
+
+    function fmt(num) { return '$' + Math.round(num).toLocaleString('en-US'); }
+    function fmtShort(num) { return num >= 10000 ? (num / 10000).toFixed(1) + '萬' : Math.round(num).toLocaleString('en-US'); }
+
+    function updateLiveSummary() {
+      const inc = parseFloat(document.getElementById('monthlyIncome').value) || 0;
+      const exp = parseFloat(document.getElementById('currentExpense').value) || 0;
+      const invRatio = Math.min(100, Math.max(0, parseFloat(document.getElementById('investRatio').value) || 0));
+      const cashRatio = 100 - invRatio;
+      document.getElementById('cashPctLabel').textContent = `存款 ${cashRatio}%`;
+
+      const savings = inc - exp;
+      const savingsBox = document.getElementById('savingsBox');
+      const savingsDisplay = document.getElementById('monthlySavingsDisplay');
+      const splitText = document.getElementById('splitDollarText');
+
+      if (savings >= 0) {
+        savingsBox.className = 'p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between';
+        savingsDisplay.className = 'text-base font-bold text-emerald-700';
+        savingsDisplay.textContent = `${fmt(savings)} / 月`;
+        splitText.textContent = `每月分配：${fmt(savings * invRatio / 100)} 投資 + ${fmt(savings * cashRatio / 100)} 銀行存款`;
+      } else {
+        savingsBox.className = 'p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between';
+        savingsDisplay.className = 'text-base font-bold text-rose-700';
+        savingsDisplay.textContent = `入不敷支 ${fmt(savings)} / 月`;
+        splitText.textContent = `警告：現時開支大於收入，每年將倒扣現金儲蓄！`;
+      }
+
+      const rExp = (parseFloat(document.getElementById('expHousing').value) || 0) +
+                   (parseFloat(document.getElementById('expDaily').value) || 0) +
+                   (parseFloat(document.getElementById('expMedical').value) || 0) +
+                   (parseFloat(document.getElementById('expLeisure').value) || 0);
+      document.getElementById('totalRetireExpDisplay').textContent = `${fmt(rExp)} / 月`;
+    }
+
+    function toggleTableFilter() {
+      showOnlyShortfall = !showOnlyShortfall;
+      document.getElementById('filterTableBtn').textContent = showOnlyShortfall ? '顯示全部退休年份' : '只看出現缺口的年份';
+      renderCashflowTable();
+    }
+
+    function renderCashflowTable() {
+      const tbody = document.getElementById('cashflowTableBody');
+      tbody.innerHTML = '';
+      const rows = showOnlyShortfall ? simulationRows.filter(r => r.shortfall > 0) : simulationRows;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-emerald-600 font-semibold">🎉 在目前假設下，100 歲前沒有任何年份出現財務缺口。</td></tr>`;
+        return;
+      }
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        if (r.isFirstShortfall) tr.className = 'bg-rose-100/90 font-semibold text-rose-950';
+        else if (r.shortfall > 0) tr.className = 'bg-rose-50/50 text-rose-900';
+        else tr.className = 'hover:bg-slate-50 text-slate-700';
+
+        const govBadge = r.govType === 'OALA'
+          ? `<span class="ml-1 text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">長生津</span>`
+          : (r.govType === 'OAA' ? `<span class="ml-1 text-[10px] bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded">生果金</span>` : '');
+        const lockBadge = r.isMpfLocked ? `<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1 rounded">MPF未解鎖</span>` : '';
+        const statusHtml = r.shortfall > 0
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-600 text-white font-bold">${r.isFirstShortfall ? '🚨 首次缺口 ' : '缺口 '}-${fmt(r.shortfall)}</span>`
+          : `<span class="text-emerald-600 font-semibold">✓ 足以應付</span>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 whitespace-nowrap font-medium">${r.year} (${r.age}歲) ${lockBadge}</td>
+          <td class="py-2.5 px-3 text-blue-800">${fmt(r.govAnnual)} ${govBadge}</td>
+          <td class="py-2.5 px-3 text-teal-800">${fmt(r.familyAnnual)}</td>
+          <td class="py-2.5 px-3 text-amber-800">${fmt(r.otherAnnual)}</td>
+          <td class="py-2.5 px-3 text-emerald-800 font-medium">${fmt(r.savingsDrawnAnnual)}</td>
+          <td class="py-2.5 px-3 font-semibold">${fmt(r.expectedExpAnnual)}</td>
+          <td class="py-2.5 px-3 bg-indigo-50/30">
+            <div class="font-bold text-indigo-950">${fmt(r.endTotalNet)}</div>
+            <div class="text-[10px] text-slate-500">存${fmtShort(r.endCash)} / 投${fmtShort(r.endInvest)} / MPF${fmtShort(r.endMpf)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">${statusHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function runSimulation(autoScroll = true) {
+      const currentAge = parseInt(document.getElementById('currentAge').value) || 42;
+      const retireAge = parseInt(document.getElementById('retireAge').value) || 62;
+      const isCouple = document.getElementById('maritalStatus').value === 'couple';
+
+      let monthlyIncome = parseFloat(document.getElementById('monthlyIncome').value) || 0;
+      let currentExpense = parseFloat(document.getElementById('currentExpense').value) || 0;
+      const invRatio = (parseFloat(document.getElementById('investRatio').value) || 0) / 100;
+      const cashRatio = 1 - invRatio;
+      const salaryGrowth = (parseFloat(document.getElementById('salaryGrowth').value) || 0) / 100;
+
+      let cash = parseFloat(document.getElementById('currentCash').value) || 0;
+      let invest = parseFloat(document.getElementById('currentInvest').value) || 0;
+      let mpf = parseFloat(document.getElementById('currentMpf').value) || 0;
+
+      const bankReturn = (parseFloat(document.getElementById('bankReturnRate').value) || 0) / 100;
+      const investReturn = (parseFloat(document.getElementById('investReturnRate').value) || 0) / 100;
+      const mpfReturn = parseFloat(document.getElementById('mpfProfile').value) || 0.048;
+
+      const baseFamilyMonthly = parseFloat(document.getElementById('familySupport').value) || 0;
+      const baseOtherMonthly = parseFloat(document.getElementById('otherIncome').value) || 0;
+
+      const baseRetireMonthlyExp =
+        (parseFloat(document.getElementById('expHousing').value) || 0) +
+        (parseFloat(document.getElementById('expDaily').value) || 0) +
+        (parseFloat(document.getElementById('expMedical').value) || 0) +
+        (parseFloat(document.getElementById('expLeisure').value) || 0);
+
+      const extraSave = document.getElementById('stratCutSpend').checked ? (parseFloat(document.getElementById('extraSaveAmount').value) || 0) : 0;
+      const useAnnuity = document.getElementById('stratAnnuity').checked;
+      const annuityPremiumTarget = useAnnuity ? (parseFloat(document.getElementById('annuityAmount').value) || 0) : 0;
+      const partTimeMonthly = document.getElementById('stratPartTime').checked ? (parseFloat(document.getElementById('partTimeIncome').value) || 0) : 0;
+      const useCrash = document.getElementById('stratCrash').checked;
+
+      const inflation = 0.025;
+      const baseOalaMonthly = isCouple ? 8500 : 4250;
+      const baseOalaAssetLimit = isCouple ? 616000 : 406000;
+      const baseOalaIncomeLimit = isCouple ? 16440 : 10770;
+      const baseOaaMonthly = isCouple ? 3280 : 1640;
+
+      const chartLabels = [], govSeries = [], familySeries = [], otherSeries = [], savingsDrawnSeries = [], expectedExpSeries = [];
+      const endCashSeries = [], endInvestSeries = [], endMpfSeries = [], oalaLimitSeries = [];
+
+      simulationRows = [];
+      let firstShortfallRow = null, totalCumulativeShortfall = 0, oalaFirstAge = null, liquidFlexAt65 = 0, netBalanceAtRetire = 0;
+      let actualAnnuityMonthly = 0, annuityPurchased = false, totalNonSavingsIncome = 0, totalRetireExpense = 0;
+
+      for (let age = currentAge; age <= 100; age++) {
+        const yearsFromNow = age - currentAge;
+        const infFactor = Math.pow(1 + inflation, yearsFromNow);
+        const yearNum = CURRENT_YEAR + yearsFromNow;
+
+        if (age < retireAge) {
+          const annualSave = ((monthlyIncome - currentExpense) + extraSave) * 12;
+          const mandMpf = Math.min(monthlyIncome * 0.05, 1500) * 2 * 12;
+          mpf = mpf * (1 + mpfReturn) + mandMpf;
+          invest = invest * (1 + investReturn) + Math.max(0, annualSave * invRatio);
+          cash = cash * (1 + bankReturn) + Math.max(0, annualSave * cashRatio);
+          if (annualSave < 0) cash += annualSave;
+          monthlyIncome *= (age < 58) ? (1 + salaryGrowth) : (1 + inflation);
+          currentExpense *= (1 + inflation);
+        } else {
+          if (age === retireAge) {
+            if (useCrash) {
+              invest *= 0.70;
+              if (mpfReturn > 0.03) mpf *= 0.70;
+            }
+            netBalanceAtRetire = Math.max(0, cash) + invest + mpf;
+          }
+          if (age === 65 && useAnnuity && !annuityPurchased && annuityPremiumTarget > 0) {
+            let rem = annuityPremiumTarget;
+            const fromMpf = Math.min(mpf, rem); mpf -= fromMpf; rem -= fromMpf;
+            const fromInv = Math.min(invest, rem); invest -= fromInv; rem -= fromInv;
+            const fromCash = Math.min(Math.max(0, cash), rem); cash -= fromCash; rem -= fromCash;
+            const paid = annuityPremiumTarget - rem;
+            actualAnnuityMonthly = (paid / 100000) * 510;
+            annuityPurchased = true;
+          }
+
+          const assessableAssets = Math.max(0, cash) + invest + (age >= 65 ? mpf : 0);
+          const currentOalaAssetLimit = baseOalaAssetLimit * infFactor;
+          const currentOalaIncomeLimit = baseOalaIncomeLimit * infFactor;
+
+          if (age === 65) {
+            const mpfHaircut = mpfReturn > 0.03 ? 0.7 : 1.0;
+            liquidFlexAt65 = Math.max(0, cash) + (invest * 0.7) + (mpf * mpfHaircut);
+          }
+
+          const familyAnnual = baseFamilyMonthly * 12 * infFactor;
+          const ptMonthly = (age < retireAge + 5) ? partTimeMonthly * infFactor : 0;
+          const otherCountableMonthly = (baseOtherMonthly * infFactor) + actualAnnuityMonthly + ptMonthly;
+          const otherAnnual = otherCountableMonthly * 12;
+
+          let govAnnual = 0, govType = 'NONE';
+          if (age >= 65) {
+            if (assessableAssets <= currentOalaAssetLimit && otherCountableMonthly <= currentOalaIncomeLimit) {
+              govAnnual = baseOalaMonthly * 12 * infFactor;
+              govType = 'OALA';
+              if (oalaFirstAge === null) oalaFirstAge = age;
+            } else if (age >= 70) {
+              govAnnual = baseOaaMonthly * 12 * infFactor;
+              govType = 'OAA';
+            }
+          }
+
+          const expectedExpAnnual = baseRetireMonthlyExp * 12 * infFactor;
+          const nonSavingsTotal = govAnnual + familyAnnual + otherAnnual;
+          totalNonSavingsIncome += nonSavingsTotal;
+          totalRetireExpense += expectedExpAnnual;
+
+          invest *= (1 + investReturn);
+          if (cash > 0) cash *= (1 + bankReturn);
+          mpf *= (1 + mpfReturn);
+
+          const neededFromSavings = Math.max(0, expectedExpAnnual - nonSavingsTotal);
+          let actualSavingsDrawn = 0;
+
+          if (age < 65) {
+            const fromCash = Math.min(Math.max(0, cash), neededFromSavings);
+            cash -= fromCash;
+            const fromInv = Math.min(invest, neededFromSavings - fromCash);
+            invest -= fromInv;
+            actualSavingsDrawn = fromCash + fromInv;
+          } else {
+            const fromMpf = Math.min(mpf, neededFromSavings);
+            mpf -= fromMpf;
+            const fromCash = Math.min(Math.max(0, cash), neededFromSavings - fromMpf);
+            cash -= fromCash;
+            const fromInv = Math.min(invest, neededFromSavings - fromMpf - fromCash);
+            invest -= fromInv;
+            actualSavingsDrawn = fromMpf + fromCash + fromInv;
+          }
+
+          const totalCovered = nonSavingsTotal + actualSavingsDrawn;
+          const shortfall = Math.max(0, expectedExpAnnual - totalCovered);
+          const isFirstShortfall = (shortfall > 100 && firstShortfallRow === null);
+
+          const endCashVal = Math.max(0, Math.round(cash));
+          const endInvestVal = Math.max(0, Math.round(invest));
+          const endMpfVal = Math.max(0, Math.round(mpf));
+          const endTotalNet = endCashVal + endInvestVal + endMpfVal;
+
+          const rowObj = {
+            year: yearNum, age, govAnnual: Math.round(govAnnual), govType,
+            familyAnnual: Math.round(familyAnnual), otherAnnual: Math.round(otherAnnual),
+            savingsDrawnAnnual: Math.round(actualSavingsDrawn), expectedExpAnnual: Math.round(expectedExpAnnual),
+            endCash: endCashVal, endInvest: endInvestVal, endMpf: endMpfVal, endTotalNet,
+            shortfall: shortfall > 100 ? Math.round(shortfall) : 0, isFirstShortfall,
+            isMpfLocked: (age < 65 && endMpfVal > 0)
+          };
+
+          if (isFirstShortfall) firstShortfallRow = rowObj;
+          totalCumulativeShortfall += rowObj.shortfall;
+          simulationRows.push(rowObj);
+
+          chartLabels.push(`${yearNum} (${age}歲)`);
+          govSeries.push(rowObj.govAnnual);
+          familySeries.push(rowObj.familyAnnual);
+          otherSeries.push(rowObj.otherAnnual);
+          savingsDrawnSeries.push(rowObj.savingsDrawnAnnual);
+          expectedExpSeries.push(rowObj.expectedExpAnnual);
+
+          endCashSeries.push(endCashVal);
+          endInvestSeries.push(endInvestVal);
+          endMpfSeries.push(endMpfVal);
+          oalaLimitSeries.push(age >= 65 ? Math.round(currentOalaAssetLimit) : null);
+        }
+      }
+
+      document.getElementById('stage2').classList.remove('hidden');
+
+      const banner = document.getElementById('shortfallHeroBanner');
+      const badge = document.getElementById('shortfallBadge');
+      const headline = document.getElementById('shortfallHeadline');
+      const subtext = document.getElementById('shortfallSubtext');
+      document.getElementById('totalCumulativeShortfall').textContent = fmt(totalCumulativeShortfall);
+
+      if (firstShortfallRow) {
+        banner.className = 'rounded-2xl p-6 border-2 shadow-sm bg-rose-50 border-rose-300 text-rose-950';
+        badge.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-600 text-white';
+        badge.textContent = '⚠️ 財務缺口預警';
+        headline.textContent = `你預計在 ${firstShortfallRow.year} 年（${firstShortfallRow.age} 歲）開始應付不到預期開支`;
+        subtext.textContent = firstShortfallRow.isMpfLocked
+          ? `當年開支缺口為 ${fmt(firstShortfallRow.shortfall)}。注意：此時尚未滿 65 歲，MPF 仍被鎖定未能動用，導致個人存款與投資提前耗盡！`
+          : `當年開支缺口為 ${fmt(firstShortfallRow.shortfall)}（圖表一中堆疊棒形在該年起低於紅色預期開支線）。`;
+      } else {
+        banner.className = 'rounded-2xl p-6 border-2 shadow-sm bg-emerald-50 border-emerald-300 text-emerald-950';
+        badge.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+        badge.textContent = '✅ 財務準備充足';
+        headline.textContent = `直至 100 歲，你的四層收入與積蓄均足以應付預期開支`;
+        subtext.textContent = `圖表一中每年的堆疊棒形高度均能緊貼預期開支線，且積蓄淨餘足以支撐整個退休期。`;
+      }
+
+      const suffBadge = document.getElementById('scoreSuff');
+      const suffAgeText = document.getElementById('shortfallAgeDisplay');
+      if (!firstShortfallRow || firstShortfallRow.age >= 92) {
+        suffBadge.textContent = '3 / 3 分';
+        suffBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        suffAgeText.textContent = firstShortfallRow ? `${firstShortfallRow.age} 歲才出現缺口` : '100 歲前無缺口';
+      } else if (firstShortfallRow.age >= 85) {
+        suffBadge.textContent = '2 / 3 分';
+        suffBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        suffAgeText.textContent = `${firstShortfallRow.year}年 (${firstShortfallRow.age}歲) 缺口`;
+      } else {
+        suffBadge.textContent = '1 / 3 分';
+        suffBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+        suffAgeText.textContent = `${firstShortfallRow.year}年 (${firstShortfallRow.age}歲) 缺口`;
+      }
+
+      const safeRatio = totalRetireExpense > 0 ? Math.round((totalNonSavingsIncome / totalRetireExpense) * 100) : 0;
+      const safeBadge = document.getElementById('scoreSafe');
+      document.getElementById('guaranteedRatioDisplay').textContent = `非積蓄收入佔 ${safeRatio}%`;
+      if (safeRatio >= 50) { safeBadge.textContent = '3 / 3 分'; safeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'; }
+      else if (safeRatio >= 25) { safeBadge.textContent = '2 / 3 分'; safeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800'; }
+      else { safeBadge.textContent = '1 / 3 分'; safeBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800'; }
+
+      document.getElementById('liquidAt65Display').textContent = fmt(liquidFlexAt65);
+      const flexBadge = document.getElementById('scoreFlex');
+      const annualExpAt65 = baseRetireMonthlyExp * 12 * Math.pow(1 + inflation, Math.max(0, 65 - currentAge));
+      if (liquidFlexAt65 >= annualExpAt65 * 3) { flexBadge.textContent = '3 / 3 分'; flexBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'; }
+      else if (liquidFlexAt65 >= annualExpAt65) { flexBadge.textContent = '2 / 3 分'; flexBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800'; }
+      else { flexBadge.textContent = '1 / 3 分'; flexBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800'; }
+
+      const lastRow = simulationRows[simulationRows.length - 1];
+      document.getElementById('netBalanceAt100Display').textContent = lastRow ? fmt(lastRow.endTotalNet) : '$0';
+      document.getElementById('netBalanceAtRetireDisplay').textContent = `剛退休 (${retireAge}歲) 總積蓄：${fmt(netBalanceAtRetire)}`;
+
+      const oalaBadge = document.getElementById('oalaTriggerBadge');
+      if (oalaFirstAge === 65) oalaBadge.textContent = '65歲起即自動領取「長生津」';
+      else if (oalaFirstAge !== null) oalaBadge.textContent = `積蓄消耗後，於 ${oalaFirstAge} 歲自動觸發「長生津」`;
+      else oalaBadge.textContent = '資產高於長生津上限（70歲起自動領生果金）';
+
+      const ctx1 = document.getElementById('coverageStackedChart').getContext('2d');
+      if (coverageChartInstance) coverageChartInstance.destroy();
+      coverageChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: chartLabels,
+          datasets: [
+            { type: 'line', label: '預期總開支線 (通脹調整後)', data: expectedExpSeries, borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
+            { label: '1. 政府收入 (長生津 / 生果金)', data: govSeries, backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
+            { label: '2. 家人支援 (子女家用)', data: familySeries, backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
+            { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: otherSeries, backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
+            { label: '4. 動用積蓄 (存款 / 投資 / MPF)', data: savingsDrawnSeries, backgroundColor: '#10b981', stack: 'coverage', order: 1 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                afterBody: function(context) {
+                  const row = simulationRows[context[0].dataIndex];
+                  if (!row) return '';
+                  return `\n💰 年末積蓄淨餘：${fmt(row.endTotalNet)}` + (row.shortfall > 0 ? `\n🚨 當年財務缺口：-${fmt(row.shortfall)}` : `\n✅ 當年開支已全數覆蓋`);
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 20 } },
+            y: { stacked: true, title: { display: true, text: '每年開支與應付能力 (HK$)' }, ticks: { callback: v => '$' + (v / 10000).toFixed(0) + '萬' } }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('netBalanceChart').getContext('2d');
+      if (balanceChartInstance) balanceChartInstance.destroy();
+      balanceChartInstance = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: chartLabels,
+          datasets: [
+            { label: '長生津資產上限參考線 (65歲起)', data: oalaLimitSeries, borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false },
+            { label: '銀行存款淨餘', data: endCashSeries, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' },
+            { label: '個人投資淨餘', data: endInvestSeries, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' },
+            { label: 'MPF 結餘 (65歲前鎖定)', data: endMpfSeries, borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 20 } },
+            y: { stacked: true, title: { display: true, text: '年末剩餘資產淨值 (HK$)' }, ticks: { callback: v => '$' + (v / 10000).toFixed(0) + '萬' } }
+          }
+        }
+      });
+
+      renderCashflowTable();
+      if (autoScroll) document.getElementById('stage2').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ==================== 接收主殼傳送的個人基準檔案 + 家計通開支，或獨立模擬存檔 ====================
+    function applyValuesToForm(obj) {
+      if (!obj) return;
+      Object.keys(obj).forEach(id => {
+        if (id.startsWith('_')) return;
+        const el = document.getElementById(id);
+        if (el) {
+          if (el.type === 'checkbox') el.checked = obj[id];
+          else el.value = obj[id];
+        }
+      });
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'INIT_RETIRE_DATA' && msg.payload) {
+        const { baseline, savedOverride, forceReset } = msg.payload;
+        const badge = document.getElementById('retireSyncBadge');
+
+        if (!forceReset && savedOverride) {
+          applyValuesToForm(savedOverride);
+          badge.textContent = "📂 已載入你上次儲存的獨立模擬版本";
+          updateLiveSummary();
+          runSimulation(false);
+        } else if (baseline && (!hasUserEdited || forceReset)) {
+          applyValuesToForm(baseline);
+          hasUserEdited = false;
+          badge.textContent = `✅ ${baseline._sourceInfo || '已同步個人基準檔案'}`;
+          updateLiveSummary();
+          if (forceReset) runSimulation(false);
+        }
+      } else if (msg.type === 'REQUEST_RETIRE_PARAMS') {
+        const ids = [
+          'currentAge', 'retireAge', 'maritalStatus', 'hasProperty',
+          'monthlyIncome', 'currentExpense', 'investRatio', 'salaryGrowth',
+          'currentCash', 'bankReturnRate', 'currentInvest', 'investReturnRate',
+          'currentMpf', 'mpfProfile', 'familySupport', 'otherIncome',
+          'expHousing', 'expDaily', 'expMedical', 'expLeisure',
+          'stratCutSpend', 'extraSaveAmount', 'stratAnnuity', 'annuityAmount',
+          'stratPartTime', 'partTimeIncome', 'stratCrash'
+        ];
+        const payload = {};
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) payload[id] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        window.parent.postMessage({ type: 'EXPORT_RETIRE_PARAMS', payload }, '*');
+      }
+    });
+
+    updateLiveSummary();
+  </script>
+</body>
+</html>
