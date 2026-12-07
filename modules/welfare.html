@@ -6,172 +6,67 @@
   <title>香港家庭社會援助資格快篩器 (2026版)</title>
   <style>
     :root {
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --primary-light: #eff6ff;
-      --success: #15803d;
-      --success-bg: #f0fdf4;
-      --success-border: #bbf7d0;
-      --warning: #b45309;
-      --warning-bg: #fffbeb;
-      --warning-border: #fde68a;
-      --purple: #6d28d9;
-      --purple-bg: #f5f3ff;
-      --purple-border: #ddd6fe;
-      --teal: #0f766e;
-      --teal-bg: #f0fdfa;
-      --teal-border: #99f6e4;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
+      --primary: #1d4ed8; --primary-hover: #1e40af; --primary-light: #eff6ff;
+      --success: #15803d; --success-bg: #f0fdf4; --success-border: #bbf7d0;
+      --warning: #b45309; --warning-bg: #fffbeb; --warning-border: #fde68a;
+      --purple: #6d28d9; --purple-bg: #f5f3ff; --purple-border: #ddd6fe;
+      --teal: #0f766e; --teal-bg: #f0fdfa; --teal-border: #99f6e4;
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --danger: #dc2626; --danger-bg: #fef2f2;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding-bottom: 60px;
+      background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px;
     }
-
     .container { max-width: 960px; margin: 0 auto; padding: 20px 16px; }
-
     header {
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
-      color: white;
-      padding: 24px 20px;
-      border-radius: 14px;
-      margin-bottom: 24px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white;
+      padding: 24px 20px; border-radius: 14px; margin-bottom: 24px;
       box-shadow: 0 4px 12px rgba(30, 58, 138, 0.15);
     }
     header h1 { font-size: 1.5rem; margin-bottom: 6px; }
     header p { font-size: 0.9rem; opacity: 0.9; }
-
+    .sync-banner {
+      display: inline-block; margin-top: 10px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(255,255,255,0.18); padding: 4px 12px; border-radius: 999px;
+    }
     .stepper {
-      display: flex;
-      gap: 12px;
-      margin-top: 16px;
-      background: rgba(255, 255, 255, 0.12);
-      padding: 8px;
-      border-radius: 10px;
+      display: flex; gap: 12px; margin-top: 16px;
+      background: rgba(255, 255, 255, 0.12); padding: 8px; border-radius: 10px;
     }
     .step-badge {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.7);
-      transition: all 0.2s;
+      flex: 1; text-align: center; padding: 8px; border-radius: 6px;
+      font-size: 0.88rem; font-weight: 600; color: rgba(255, 255, 255, 0.7); transition: all 0.2s;
     }
     .step-badge.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
     .card-title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      flex-wrap: wrap;
-      gap: 8px;
+      font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; display: flex;
+      justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+      padding-bottom: 10px; flex-wrap: wrap; gap: 8px;
     }
-
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     label { font-size: 0.85rem; font-weight: 600; color: #334155; }
     .hint { font-size: 0.78rem; color: var(--muted); }
-
     input[type="number"], input[type="text"], select {
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      width: 100%;
-      background: #fff;
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; width: 100%; background: #fff;
     }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-    }
-
-    .member-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
-      background: #fcfcfd;
-    }
-    .member-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed var(--border);
-    }
-    .member-badge {
-      background: var(--primary-light);
-      color: var(--primary);
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-    }
-
-    .checkbox-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .member-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin-bottom: 16px; background: #fcfcfd; }
+    .member-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+    .member-badge { background: var(--primary-light); color: var(--primary); font-weight: 700; padding: 4px 10px; border-radius: 6px; font-size: 0.88rem; }
+    .checkbox-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
     .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; cursor: pointer; user-select: none; }
     .checkbox-label input { width: 16px; height: 16px; accent-color: var(--primary); }
-
-    .empty-box {
-      text-align: center;
-      padding: 40px 20px;
-      border: 2px dashed #cbd5e1;
-      border-radius: 12px;
-      background: #f8fafc;
-      color: var(--muted);
-    }
+    .empty-box { text-align: center; padding: 40px 20px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; color: var(--muted); }
     .empty-box p { margin-bottom: 14px; font-size: 0.95rem; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s;
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; opacity: 0.7; }
@@ -179,15 +74,12 @@
     .btn-outline:hover { background: #f1f5f9; }
     .btn-danger-sm { background: var(--danger-bg); color: var(--danger); padding: 5px 10px; font-size: 0.82rem; border-radius: 6px; }
     .btn-lg { width: 100%; padding: 14px; font-size: 1.05rem; }
-
     .page { display: none; }
     .page.active { display: block; animation: fadeIn 0.25s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
     .tags-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tag { font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
     .tag.highlight { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
-
     .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
     .stat-box { padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: white; }
     .stat-box.cash { background: var(--success-bg); border-color: var(--success-border); }
@@ -199,12 +91,10 @@
     .stat-box.annual .stat-value { color: var(--purple); }
     .stat-box.waiver .stat-value { color: var(--teal); }
     .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
-
     .result-card { border: 1px solid var(--border); border-left: 5px solid var(--success); border-radius: 10px; padding: 18px; margin-bottom: 14px; background: white; }
     .result-card.annual { border-left-color: var(--purple); }
     .result-card.waiver { border-left-color: var(--teal); }
     .result-card.mutex { border-left-color: var(--warning); background: #fffdf7; }
-
     .result-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .result-title { font-size: 1.1rem; font-weight: 700; }
     .result-dept { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
@@ -213,7 +103,6 @@
     .pill-annual { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
     .pill-waiver { background: var(--teal-bg); color: var(--teal); border: 1px solid var(--teal-border); }
     .pill-mutex { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
-
     .result-amount { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
     .result-detail { font-size: 0.88rem; color: #334155; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #f1f5f9; }
     .result-note { font-size: 0.82rem; color: var(--warning); margin-top: 8px; font-weight: 500; }
@@ -226,9 +115,10 @@
 <div class="container">
   <header>
     <h1>香港家庭社會援助資格快篩器（2026 規則引擎版）</h1>
-    <p>以整個同住家庭為單位，自動匹配個人、夫婦、核心家庭及全戶審查門檻</p>
+    <p>已自動帶入「家庭資料中心」基準數據；您可隨時直接修改任何欄位進行不同假設測試</p>
+    <div id="syncStatusBanner" class="sync-banner">📡 正在等待中央家庭資料...</div>
     <div class="stepper">
-      <div id="step1-tab" class="step-badge active">步驟 1 / 2：輸入全戶家庭資料</div>
+      <div id="step1-tab" class="step-badge active">步驟 1 / 2：核對或調整家庭資料</div>
       <div id="step2-tab" class="step-badge">步驟 2 / 2：符合資格之援助分析</div>
     </div>
   </header>
@@ -237,12 +127,9 @@
   <div id="page-input" class="page active">
     <div class="card">
       <div class="card-title">
-        <span>1. 家庭成員列表（同住成員）</span>
-        <button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增家庭成員</button>
+        <span>1. 家庭成員列表（可隨意修改測試，不影響中央檔案）</span>
+        <button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增測試成員</button>
       </div>
-      <p class="hint" style="margin-bottom: 14px;">
-        可點擊上方「從家計通匯入成員」一鍵帶入家庭名單，或手動新增每位同住成員。系統會自動識別單親結構、夫婦配對及審查範圍。
-      </p>
       <div id="members-container"></div>
     </div>
 
@@ -251,12 +138,12 @@
       <div class="grid-2">
         <div class="form-group">
           <label for="monthlyRent">全戶每月實際租金（HK$）</label>
-          <input type="number" id="monthlyRent" min="0" value="0" placeholder="例如：8500">
+          <input type="number" id="monthlyRent" min="0" value="0">
           <span class="hint">如屬自置或免租請填 0（用於計算綜援租金津貼）</span>
         </div>
         <div class="form-group">
           <label for="ownerProperty">自住物業淨值（HK$）</label>
-          <input type="number" id="ownerProperty" min="0" value="0" placeholder="估值減未償還按揭">
+          <input type="number" id="ownerProperty" min="0" value="0">
           <span class="hint">長者/殘疾綜援、長生津、職津及醫療減免均豁免自住物業</span>
         </div>
       </div>
@@ -270,8 +157,8 @@
   <!-- ==================== PAGE 2: RESULTS ==================== -->
   <div id="page-results" class="page">
     <div class="toolbar">
-      <button type="button" class="btn btn-outline" onclick="goToInput()">← 返回修改家庭資料</button>
-      <button type="button" class="btn btn-outline" onclick="resetAll()">清空所有資料重新開始</button>
+      <button type="button" class="btn btn-outline" onclick="goToInput()">← 返回修改試算資料</button>
+      <button type="button" class="btn btn-outline" onclick="window.parent.resetWelfareFromCentral()">🔄 還原為中央家庭資料</button>
     </div>
 
     <div class="card">
@@ -294,11 +181,8 @@
 
   const RULES_2026 = {
     cssa: {
-      standardElderlyOrDisabled: 4345,
-      standardSingleAdult: 3055,
-      standardFamilyAdult: 2725,
-      standardChildOrStudent: 3310,
-      singleParentSupplement: 430,
+      standardElderlyOrDisabled: 4345, standardSingleAdult: 3055, standardFamilyAdult: 2725,
+      standardChildOrStudent: 3310, singleParentSupplement: 430,
       rentMax: { 1: 2555, 2: 4555, 3: 5440, 4: 6125, 5: 6830, 6: 7915 },
       assetLimitAble: { 1: 37000, 2: 55500, 3: 73500, 4: 97500, 5: 110000, 6: 110000 },
       assetLimitElderlyDisabled: { 1: 55000, 2: 82500, 3: 110000, 4: 137500, 5: 165000, 6: 165000 }
@@ -326,21 +210,14 @@
     }
   };
 
-  function getBySize(table, size) {
-    return table[Math.min(Math.max(size, 1), 6)];
-  }
+  function getBySize(table, size) { return table[Math.min(Math.max(size, 1), 6)]; }
 
   function renderMembers() {
     const container = document.getElementById('members-container');
     const analyzeBtn = document.getElementById('analyze-btn');
 
     if (members.length === 0) {
-      container.innerHTML = `
-        <div class="empty-box">
-          <p>目前尚未新增任何家庭成員</p>
-          <button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增第一位家庭成員</button>
-        </div>
-      `;
+      container.innerHTML = `<div class="empty-box"><p>目前尚未有家庭成員資料</p><button type="button" class="btn btn-primary" onclick="addMember()">＋ 新增第一位家庭成員</button></div>`;
       analyzeBtn.disabled = true;
       analyzeBtn.textContent = '請先新增至少 1 位家庭成員';
       return;
@@ -355,14 +232,11 @@
           <span class="member-badge">家庭成員 #${index + 1} ${m.label ? '— ' + m.label : ''}</span>
           <button type="button" class="btn btn-danger-sm" onclick="removeMember(${m.id})">✕ 刪除此成員</button>
         </div>
-
         <div class="grid-3">
           <div class="form-group">
             <label>稱呼 / 備註</label>
-            <input type="text" value="${m.label || ''}" placeholder="如：爸爸、媽媽、大仔"
-              onchange="updateMember(${m.id}, 'label', this.value)">
+            <input type="text" value="${m.label || ''}" onchange="updateMember(${m.id}, 'label', this.value)">
           </div>
-
           <div class="form-group">
             <label>家庭角色 / 關係</label>
             <select onchange="updateMember(${m.id}, 'role', this.value)">
@@ -373,13 +247,10 @@
               <option value="other" ${m.role === 'other' ? 'selected' : ''}>其他同住親屬</option>
             </select>
           </div>
-
           <div class="form-group">
             <label>年齡（歲）</label>
-            <input type="number" min="0" max="120" value="${m.age}"
-              onchange="updateMember(${m.id}, 'age', Number(this.value))">
+            <input type="number" min="0" max="120" value="${m.age}" onchange="updateMember(${m.id}, 'age', Number(this.value))">
           </div>
-
           <div class="form-group">
             <label>婚姻狀況</label>
             <select onchange="updateMember(${m.id}, 'marital', this.value)">
@@ -387,75 +258,43 @@
               <option value="married" ${m.marital === 'married' ? 'selected' : ''}>已婚（與配偶同住）</option>
             </select>
           </div>
-
           <div class="form-group">
             <label>每月工作/其他入息（HK$）</label>
-            <input type="number" min="0" value="${m.monthlyIncome}"
-              onchange="updateMember(${m.id}, 'monthlyIncome', Number(this.value))">
+            <input type="number" min="0" value="${m.monthlyIncome}" onchange="updateMember(${m.id}, 'monthlyIncome', Number(this.value))">
           </div>
-
           <div class="form-group">
             <label>每月有薪工時（小時）</label>
-            <input type="number" min="0" max="744" value="${m.monthlyWorkHours}"
-              onchange="updateMember(${m.id}, 'monthlyWorkHours', Number(this.value))">
+            <input type="number" min="0" max="744" value="${m.monthlyWorkHours}" onchange="updateMember(${m.id}, 'monthlyWorkHours', Number(this.value))">
           </div>
-
           <div class="form-group">
             <label>每月無償照顧時數（小時）</label>
-            <input type="number" min="0" max="744" value="${m.monthlyCareHours}"
-              onchange="updateMember(${m.id}, 'monthlyCareHours', Number(this.value))">
+            <input type="number" min="0" max="744" value="${m.monthlyCareHours}" onchange="updateMember(${m.id}, 'monthlyCareHours', Number(this.value))">
           </div>
-
           <div class="form-group">
             <label>個人流動及非自住資產（HK$）</label>
-            <input type="number" min="0" value="${m.liquidAssets}"
-              onchange="updateMember(${m.id}, 'liquidAssets', Number(this.value))">
+            <input type="number" min="0" value="${m.liquidAssets}" onchange="updateMember(${m.id}, 'liquidAssets', Number(this.value))">
           </div>
         </div>
-
         <div class="checkbox-row">
-          <label class="checkbox-label">
-            <input type="checkbox" ${m.isStudent ? 'checked' : ''}
-              onchange="updateMember(${m.id}, 'isStudent', this.checked)">
-            全日制學生（中小學/幼稚園/大專）
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" ${m.isDisabled ? 'checked' : ''}
-              onchange="updateMember(${m.id}, 'isDisabled', this.checked)">
-            嚴重殘疾（醫生證明）
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" ${m.isWaitingCare ? 'checked' : ''}
-              onchange="updateMember(${m.id}, 'isWaitingCare', this.checked)">
-            正輪候社署資助長期護理服務
-          </label>
+          <label class="checkbox-label"><input type="checkbox" ${m.isStudent ? 'checked' : ''} onchange="updateMember(${m.id}, 'isStudent', this.checked)">全日制學生（中小學/幼稚園/大專）</label>
+          <label class="checkbox-label"><input type="checkbox" ${m.isDisabled ? 'checked' : ''} onchange="updateMember(${m.id}, 'isDisabled', this.checked)">嚴重殘疾（醫生證明）</label>
+          <label class="checkbox-label"><input type="checkbox" ${m.isWaitingCare ? 'checked' : ''} onchange="updateMember(${m.id}, 'isWaitingCare', this.checked)">正輪候社署資助長期護理服務</label>
         </div>
       </div>
     `).join('');
   }
 
-  function addMember(preset = null) {
-    members.push(preset || {
-      id: nextMemberId++,
-      label: '',
-      role: members.length === 0 ? 'core_adult' : 'child',
-      age: members.length === 0 ? 35 : 8,
-      marital: 'single',
-      monthlyIncome: 0,
-      monthlyWorkHours: 0,
-      monthlyCareHours: 0,
-      liquidAssets: 0,
-      isStudent: members.length > 0,
-      isDisabled: false,
-      isWaitingCare: false
+  function addMember() {
+    members.push({
+      id: nextMemberId++, label: '', role: members.length === 0 ? 'core_adult' : 'child',
+      age: members.length === 0 ? 35 : 8, marital: 'single', monthlyIncome: 0,
+      monthlyWorkHours: 0, monthlyCareHours: 0, liquidAssets: 0,
+      isStudent: members.length > 0, isDisabled: false, isWaitingCare: false
     });
     renderMembers();
   }
 
-  function removeMember(id) {
-    members = members.filter(m => m.id !== id);
-    renderMembers();
-  }
+  function removeMember(id) { members = members.filter(m => m.id !== id); renderMembers(); }
 
   function updateMember(id, field, value) {
     const member = members.find(m => m.id === id);
@@ -464,15 +303,6 @@
     if (field === 'role' && value === 'spouse') member.marital = 'married';
     if (field === 'age' && value < 15) { member.monthlyWorkHours = 0; member.monthlyCareHours = 0; }
     renderMembers();
-  }
-
-  function resetAll() {
-    members = [];
-    nextMemberId = 1;
-    document.getElementById('monthlyRent').value = 0;
-    document.getElementById('ownerProperty').value = 0;
-    renderMembers();
-    goToInput();
   }
 
   function goToResults() {
@@ -532,25 +362,14 @@
     members.forEach((m, idx) => {
       const mTitle = m.label || `成員#${idx + 1}`;
       let rate = 0, label = '';
-      if (m.age >= 60 || m.isDisabled) {
-        rate = RULES_2026.cssa.standardElderlyOrDisabled;
-        label = `${mTitle}(長者/殘疾) $${rate.toLocaleString()}`;
-      } else if (m.age < 18 || m.isStudent) {
-        rate = RULES_2026.cssa.standardChildOrStudent;
-        label = `${mTitle}(兒童/學生) $${rate.toLocaleString()}`;
-      } else {
-        rate = totalMembers === 1 ? RULES_2026.cssa.standardSingleAdult : RULES_2026.cssa.standardFamilyAdult;
-        label = `${mTitle}(健全成人) $${rate.toLocaleString()}`;
-      }
+      if (m.age >= 60 || m.isDisabled) { rate = RULES_2026.cssa.standardElderlyOrDisabled; label = `${mTitle}(長者/殘疾) $${rate.toLocaleString()}`; }
+      else if (m.age < 18 || m.isStudent) { rate = RULES_2026.cssa.standardChildOrStudent; label = `${mTitle}(兒童/學生) $${rate.toLocaleString()}`; }
+      else { rate = totalMembers === 1 ? RULES_2026.cssa.standardSingleAdult : RULES_2026.cssa.standardFamilyAdult; label = `${mTitle}(健全成人) $${rate.toLocaleString()}`; }
       cssaStandardSum += rate;
       cssaBreakdown.push(label);
     });
 
-    if (isSingleParent) {
-      cssaStandardSum += RULES_2026.cssa.singleParentSupplement;
-      cssaBreakdown.push(`單親補助金 $${RULES_2026.cssa.singleParentSupplement}`);
-    }
-
+    if (isSingleParent) { cssaStandardSum += RULES_2026.cssa.singleParentSupplement; cssaBreakdown.push(`單親補助金 $${RULES_2026.cssa.singleParentSupplement}`); }
     const cssaRentAllowance = Math.min(monthlyRent, getBySize(RULES_2026.cssa.rentMax, totalMembers));
     const cssaTotalNeeds = cssaStandardSum + cssaRentAllowance;
     const cssaEstimatedCash = Math.max(0, cssaTotalNeeds - totalIncome);
@@ -581,8 +400,7 @@
       singleSeniors.forEach(s => {
         const mTitle = s.label || `成員#${members.indexOf(s) + 1}`;
         if (s.monthlyIncome <= RULES_2026.oala.singleIncomeLimit && s.liquidAssets <= RULES_2026.oala.singleAssetLimit) {
-          oalaEligibleCount++;
-          if (s.age >= 75) oalaEligible75Plus = true;
+          oalaEligibleCount++; if (s.age >= 75) oalaEligible75Plus = true;
           oalaQualifiedNames.push(`${mTitle}(${s.age}歲，單身審查)`);
         }
       });
@@ -593,8 +411,7 @@
         if (coupleIncome <= RULES_2026.oala.coupleIncomeLimit && coupleAssets <= RULES_2026.oala.coupleAssetLimit) {
           marriedSeniors.forEach(s => {
             const mTitle = s.label || `成員#${members.indexOf(s) + 1}`;
-            oalaEligibleCount++;
-            if (s.age >= 75) oalaEligible75Plus = true;
+            oalaEligibleCount++; if (s.age >= 75) oalaEligible75Plus = true;
             oalaQualifiedNames.push(`${mTitle}(${s.age}歲，夫婦合併審查)`);
           });
         }
@@ -673,7 +490,7 @@
       });
     }
 
-    // 6. 在職家庭津貼
+    // 6. 職津
     const requiredWorkHours = isSingleParent ? 36 : 144;
     const wfaAssetCap = getBySize(RULES_2026.wfa.assetLimit, totalMembers);
     const wfaFullCap = getBySize(RULES_2026.wfa.incomeFull, totalMembers);
@@ -698,7 +515,7 @@
       });
     }
 
-    // 7 & 8. 書簿津貼 & 上網費津貼
+    // 7 & 8. 書簿 & 上網津貼
     const coreSize = coreScope.length;
     const divisor = (isSingleParent && (coreSize === 2 || coreSize === 3)) ? (coreSize + 2) : (coreSize + 1);
     const afi = (coreIncome * 12) / divisor;
@@ -822,42 +639,28 @@
     }).join('');
   }
 
-  // ==================== 與父層主殼通訊 (載入存檔、匯入家庭成員、匯出存檔) ====================
+  // ==================== 接收主殼傳送的中央家庭資料或獨立試算存檔 ====================
   window.addEventListener('message', (event) => {
     const msg = event.data;
     if (!msg || !msg.type) return;
 
-    if (msg.type === 'LOAD_WELFARE_DATA' && msg.payload) {
-      members = msg.payload.members || [];
-      nextMemberId = members.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
-      document.getElementById('monthlyRent').value = msg.payload.monthlyRent || 0;
-      document.getElementById('ownerProperty').value = msg.payload.ownerProperty || 0;
-      renderMembers();
-    } else if (msg.type === 'IMPORT_FAMILY_MEMBERS' && Array.isArray(msg.payload)) {
-      if (members.length > 0 && !confirm("這將會以家計通的成員名單覆蓋目前列表，確定匯入嗎？")) return;
-      members = [];
-      nextMemberId = 1;
-      msg.payload.forEach((fm, idx) => {
-        const isChild = fm.name.includes('仔') || fm.name.includes('女') || fm.emoji === '👦🏻' || fm.emoji === '👧🏻';
-        const isElder = fm.name.includes('婆') || fm.name.includes('公') || fm.name.includes('爺') || fm.name.includes('嫲') || fm.emoji === '👴🏻' || fm.emoji === '👵🏻';
-        members.push({
-          id: nextMemberId++,
-          label: `${fm.emoji} ${fm.name}`,
-          role: isChild ? 'child' : (isElder ? 'parent' : (idx === 0 ? 'core_adult' : 'spouse')),
-          age: isChild ? 10 : (isElder ? 70 : 38),
-          marital: (!isChild && !isElder && msg.payload.length >= 2) ? 'married' : 'single',
-          monthlyIncome: 0,
-          monthlyWorkHours: 0,
-          monthlyCareHours: 0,
-          liquidAssets: 0,
-          isStudent: isChild,
-          isDisabled: false,
-          isWaitingCare: false
-        });
-      });
-      renderMembers();
-      goToInput();
-      alert(`✅ 已從家計通匯入 ${members.length} 位家庭成員！請補填各人年齡、工時與入息即可分析。`);
+    if (msg.type === 'INIT_WELFARE_DATA' && msg.payload) {
+      const { baseline, savedOverride, forceReset } = msg.payload;
+      const source = (!forceReset && savedOverride) ? savedOverride : baseline;
+      const banner = document.getElementById('syncStatusBanner');
+
+      if (source && source.members) {
+        members = JSON.parse(JSON.stringify(source.members));
+        nextMemberId = members.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
+        document.getElementById('monthlyRent').value = source.monthlyRent || 0;
+        document.getElementById('ownerProperty').value = source.ownerProperty || 0;
+        renderMembers();
+        if (forceReset) goToInput();
+
+        banner.textContent = (!forceReset && savedOverride)
+          ? "📂 已載入上次儲存的獨立試算版本（點擊上方可還原為中央檔案）"
+          : "✅ 已自動匯入「家庭資料中心」最新全戶基準資料";
+      }
     } else if (msg.type === 'REQUEST_WELFARE_DATA') {
       window.parent.postMessage({
         type: 'EXPORT_WELFARE_DATA',
