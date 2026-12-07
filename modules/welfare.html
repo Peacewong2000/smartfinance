@@ -578,6 +578,17 @@
     }
 
     renderResultsPage(eligibleSchemes, { totalMembers, totalIncome, totalLiquidAssets, ownerProperty, isSingleParent, isPropertyExemptInCSSA });
+    // 自動將可申請福利項數與每月津貼總額同步至主畫面儀錶版
+    const nonMutexCount = eligibleSchemes.filter(s => s.type !== 'mutex').length;
+    const estMonthlyCash = eligibleSchemes.filter(s => s.type === 'monthly_cash').reduce((sum, s) => sum + s.monthlyValue, 0);
+    window.parent.postMessage({
+      type: 'SYNC_WELFARE_SUMMARY',
+      payload: {
+        eligibleCount: nonMutexCount,
+        monthlyCash: estMonthlyCash,
+        updatedAt: new Date().toISOString().split('T')[0]
+      }
+    }, '*');
   }
 
   function renderResultsPage(eligibleSchemes, meta) {
