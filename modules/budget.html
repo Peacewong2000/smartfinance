@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>家計通・家庭收支與多月預算追蹤</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f2ed;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 42, 46, 0.06); }
+    .tab-active { background-color: #ffffff; color: #0f2a2e; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <section class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5">
+    <!-- 頂部核心控制列：個人帳目 vs 家庭整體帳目 切換器 -->
+    <div class="bg-white rounded-3xl p-4 sm:p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold text-slate-400 block mb-1">檢視視角切換</span>
+        <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
+          <button id="scopePersonalBtn" onclick="setViewScope('personal')" class="px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 bg-teal-700 text-white shadow-sm">
+            <span>👤</span> 我的個人帳目
+          </button>
+          <button id="scopeFamilyBtn" onclick="setViewScope('family')" class="px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <span>🏠</span> 家庭整體帳目
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400">統計基準月份</label>
+          <input type="month" id="budgetMonthFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50" />
+        </div>
+        <button onclick="requestOpenCentralProfile()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 mt-4">
+          📋 成員/預算設定
+        </button>
+      </div>
+    </div>
+
+    <!-- 總覽數據卡 (3 張核心指標卡) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p id="statTotalLabel" class="text-xs text-slate-400 font-bold mb-1">本月個人總支出</p>
+        <p id="statTotalAmount" class="text-2xl font-black text-slate-800">$0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs text-slate-400 font-bold mb-1">家庭月度總預算</p>
+        <p id="statBudgetAmount" class="text-2xl font-black text-teal-700">$25,000</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs text-slate-400 font-bold mb-1">全家本月剩餘可用額</p>
+        <p id="statRemainingAmount" class="text-2xl font-black text-emerald-600">$25,000</p>
+      </div>
+    </div>
+
+    <!-- 子分頁切換：即時記帳 / 一日一結 / 一週一結 / 月結與多月追蹤 -->
+    <div class="grid grid-cols-4 gap-1.5 p-1.5 bg-slate-200/70 rounded-2xl">
+      <button onclick="switchBudgetSubTab('add')" id="bsub-add" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold tab-active transition">✍️ 即時記帳</button>
+      <button onclick="switchBudgetSubTab('daily')" id="bsub-daily" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📅 一日一結</button>
+      <button onclick="switchBudgetSubTab('weekly')" id="bsub-weekly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">🗓️ 一週一結</button>
+      <button onclick="switchBudgetSubTab('monthly')" id="bsub-monthly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📊 月結與多月追蹤</button>
+    </div>
+
+    <!-- 子分頁 1：即時記帳 -->
+    <div id="bpanel-add" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base font-black text-slate-800">新增一筆開支（即時同步至雲端）</h3>
+        <span class="text-[11px] text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full font-bold">開支數據將自動供退休規劃器參考</span>
+      </div>
+      <form id="addExpenseForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">消費對象 / 歸屬成員 *</label>
+            <select id="expMember" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">開支大類 *</label>
+            <select id="expCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-medium">
+              <option value="food">🍱 飲食買餸</option>
+              <option value="housing">🏠 住屋水電煤</option>
+              <option value="transport">🚇 交通出行</option>
+              <option value="kids">🧸 子女教育/用品</option>
+              <option value="shopping">🛍️ 日常購物/服飾</option>
+              <option value="medical">🏥 醫療保健</option>
+              <option value="entertainment">🎬 休閒娛樂</option>
+              <option value="other">📦 其他雜項</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">金額 (HKD) *</label>
+            <input type="number" id="expAmount" required min="0.1" step="0.1" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">具體項目（選填，留空則自動代入大類名稱）</label>
+            <input type="text" id="expItem" placeholder="例如：街市買菜、八達通增值..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">消費日期 *</label>
+            <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="expPrivate" class="w-4 h-4 rounded text-teal-600" />
+            <span class="text-xs font-bold text-slate-600">🔒 私人零用（在家庭總帳中隱藏具體項目名稱）</span>
+          </label>
+        </div>
+
+        <button type="submit" id="btnSubmitExpense" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md transition">
+          儲存並同步這筆開支
+        </button>
+      </form>
+    </div>
+
+    <!-- 子分頁 2：一日一結（預設已確認勾選 + 雙維度佔比） -->
+    <div id="bpanel-daily" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 card-shadow">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-black text-slate-800">一日一結核對清單</h3>
+            <p class="text-xs text-slate-500">預設已確認（已剔選），點擊可切換核對狀態</p>
+          </div>
+          <input type="date" id="dailyDatePicker" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+        </div>
+        <div id="dailyExpenseList" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">📊 當日各大類開支佔比</h4>
+          <div id="dailyCategoryBreakdown" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">👥 當日各成員開支佔比</h4>
+          <div id="dailyMemberBreakdown" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 子分頁 3：一週一結（乾淨批量補入 + 週度雙維度分析） -->
+    <div id="bpanel-weekly" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-800">一週一結・批量快速補入</h3>
+            <p class="text-xs text-slate-500">週末一次過補齊忘記記錄的零碎開支，儲存後自動同步雲端</p>
+          </div>
+          <button type="button" onclick="addBatchRow()" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100">+ 增加一列</button>
+        </div>
+        <div id="batchRowsContainer" class="space-y-2"></div>
+        <button type="button" onclick="submitBatchExpenses()" class="px-6 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-sm">
+          批量寫入雲端帳本
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">📊 近 7 天各大類佔比</h4>
+          <div id="weeklyCategoryBreakdown" class="space-y-2.5 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">👥 近 7 天各成員佔比</h4>
+          <div id="weeklyMemberBreakdown" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 子分頁 4：月結分析與多月開支追蹤圖 -->
+    <div id="bpanel-monthly" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 card-shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h4 class="text-base font-black text-slate-800">📈 多月開支追蹤圖（近 6 個月走勢對比）</h4>
+            <p class="text-xs text-slate-500">追蹤每月總開支變化，並與家庭月度總預算基準線比較</p>
+          </div>
+          <span id="multiMonthScopeTag" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">個人帳目視角</span>
+        </div>
+        <div class="h-64 w-full">
+          <canvas id="multiMonthTrendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">指定月份・各大類開支分佈</h4>
+          <div class="h-60 flex items-center justify-center">
+            <canvas id="monthlyCatChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 card-shadow">
+          <h4 class="text-sm font-black text-slate-800 mb-3">指定月份・各成員開支對比</h4>
+          <div class="h-60 flex items-center justify-center">
+            <canvas id="monthlyMemberChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let currentUid = null;
+    let userProfile = null;
+    let familyData = null;
+    let allExpenses = [];
+    let viewScope = 'personal';
+    let catChartInstance = null;
+    let memChartInstance = null;
+    let multiMonthChartInstance = null;
+    let batchInitialized = false;
+
+    const CATEGORIES = {
+      food: { name: "飲食買餸", color: "#0d9488" },
+      housing: { name: "住屋水電煤", color: "#0284c7" },
+      transport: { name: "交通出行", color: "#6366f1" },
+      kids: { name: "子女教育/用品", color: "#f59e0b" },
+      shopping: { name: "日常購物/服飾", color: "#ec4899" },
+      medical: { name: "醫療保健", color: "#ef4444" },
+      entertainment: { name: "休閒娛樂", color: "#8b5cf6" },
+      other: { name: "其他雜項", color: "#64748b" }
+    };
+
+    const todayISO = new Date().toISOString().split('T')[0];
+    document.getElementById('expDate').value = todayISO;
+    document.getElementById('dailyDatePicker').value = todayISO;
+    document.getElementById('budgetMonthFilter').value = todayISO.slice(0, 7);
+
+    // ==================== 接收主殼傳送的中央資料庫即時數據 ====================
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'SYNC_BUDGET_DATA' || !msg.payload) return;
+
+      currentUid = msg.payload.currentUid;
+      userProfile = msg.payload.userProfile;
+      familyData = msg.payload.familyData;
+      allExpenses = msg.payload.expenses || [];
+
+      syncMemberDropdowns();
+      renderAllBudgetViews();
+    });
+
+    function syncMemberDropdowns() {
+      if (!familyData) return;
+      const expMemberSel = document.getElementById('expMember');
+      const prevVal = expMemberSel.value;
+      expMemberSel.innerHTML = familyData.members.map(m =>
+        `<option value="${m.id}" ${(prevVal ? m.id === prevVal : m.id === userProfile?.memberId) ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
+      ).join('');
+
+      if (!batchInitialized) {
+        initBatchRows();
+        batchInitialized = true;
+      }
+    }
+
+    window.requestOpenCentralProfile = () => {
+      window.parent.postMessage({ type: 'BUDGET_OPEN_MODAL' }, '*');
+    };
+
+    // ==================== 視角切換：個人帳目 vs 家庭整體帳目 ====================
+    window.setViewScope = function(scope) {
+      viewScope = scope;
+      const pBtn = document.getElementById('scopePersonalBtn');
+      const fBtn = document.getElementById('scopeFamilyBtn');
+      if (scope === 'personal') {
+        pBtn.className = "px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 bg-teal-700 text-white shadow-sm";
+        fBtn.className = "px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
+      } else {
+        fBtn.className = "px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 bg-teal-700 text-white shadow-sm";
+        pBtn.className = "px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
+      }
+      renderAllBudgetViews();
+    };
+
+    function getScopedExpenses() {
+      if (viewScope === 'family') return allExpenses;
+      const myMemberId = userProfile?.memberId;
+      return allExpenses.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
+    }
+
+    function formatDisplayItem(exp) {
+      const catName = CATEGORIES[exp.categoryId]?.name || "開支";
+      const isMine = exp.createdByUid === currentUid || exp.memberId === userProfile?.memberId;
+      if (exp.isPrivate && !isMine) return `🔒 私人零用 (明細已隱藏)`;
+      return exp.item ? exp.item : catName;
+    }
+
+    // ==================== 新增開支透過主殼寫入 Firestore ====================
+    document.getElementById('addExpenseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!familyData) return;
+
+      const payload = {
+        memberId: document.getElementById('expMember').value,
+        categoryId: document.getElementById('expCategory').value,
+        amount: Number(document.getElementById('expAmount').value),
+        item: document.getElementById('expItem').value.trim(),
+        date: document.getElementById('expDate').value,
+        isPrivate: document.getElementById('expPrivate').checked,
+        verified: true
+      };
+
+      window.parent.postMessage({ type: 'BUDGET_ADD_EXPENSE', payload }, '*');
+
+      document.getElementById('expAmount').value = "";
+      document.getElementById('expItem').value = "";
+      document.getElementById('expPrivate').checked = false;
+    });
+
+    // ==================== 渲染所有家計通視圖 ====================
+    document.getElementById('budgetMonthFilter').addEventListener('change', renderAllBudgetViews);
+    document.getElementById('dailyDatePicker').addEventListener('change', renderAllBudgetViews);
+
+    function renderAllBudgetViews() {
+      if (!familyData) return;
+      const monthStr = document.getElementById('budgetMonthFilter').value;
+      const scoped = getScopedExpenses();
+      const monthScoped = scoped.filter(e => (e.date || '').startsWith(monthStr));
+      const monthAllFamily = allExpenses.filter(e => (e.date || '').startsWith(monthStr));
+
+      const scopedSum = monthScoped.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
+      const familyTotalSum = monthAllFamily.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
+      const budget = Number(familyData.monthlyBudget || 25000);
+      const remaining = budget - familyTotalSum;
+
+      document.getElementById('statTotalLabel').textContent = viewScope === 'personal' ? '本月個人總支出' : '本月家庭總支出';
+      document.getElementById('statTotalAmount').textContent = `$${scopedSum.toLocaleString()}`;
+      document.getElementById('statBudgetAmount').textContent = `$${budget.toLocaleString()}`;
+      const remEl = document.getElementById('statRemainingAmount');
+      remEl.textContent = `$${remaining.toLocaleString()}`;
+      remEl.className = `text-2xl font-black ${remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      renderDailyView(scoped);
+      renderWeeklyAnalysis(scoped);
+      renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, budget);
+    }
+
+    function renderDailyView(scoped) {
+      const targetDate = document.getElementById('dailyDatePicker').value;
+      const dayList = scoped.filter(e => e.date === targetDate);
+      const container = document.getElementById('dailyExpenseList');
+
+      if (!dayList.length) {
+        container.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">此日期暫無開支紀錄</p>`;
+      } else {
+        container.innerHTML = dayList.map(exp => {
+          const m = familyData.members.find(x => x.id === exp.memberId) || { emoji: "👤", name: "成員" };
+          const cat = CATEGORIES[exp.categoryId] || { name: "其他" };
+          return `
+            <div class="py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" ${exp.verified !== false ? 'checked' : ''} onchange="toggleExpenseField('${exp.id}', 'verified', this.checked)" class="w-4 h-4 rounded text-teal-600" />
+                <div>
+                  <p class="text-xs font-bold text-slate-800">${formatDisplayItem(exp)}</p>
+                  <p class="text-[11px] text-slate-400">${m.emoji} ${m.name} • ${cat.name}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-black text-slate-800">$${Number(exp.amount).toLocaleString()}</span>
+                <button onclick="deleteExpenseItem('${exp.id}')" class="px-2 py-1 rounded-lg text-xs text-slate-300 hover:text-rose-600">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderDualBreakdown(dayList, 'dailyCategoryBreakdown', 'dailyMemberBreakdown');
+    }
+
+    function renderWeeklyAnalysis(scoped) {
+      const now = new Date();
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const weekList = scoped.filter(e => e.date >= sevenDaysAgo);
+      renderDualBreakdown(weekList, 'weeklyCategoryBreakdown', 'weeklyMemberBreakdown');
+    }
+
+    function renderDualBreakdown(list, catTargetId, memTargetId) {
+      const total = list.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const catEl = document.getElementById(catTargetId);
+      const memEl = document.getElementById(memTargetId);
+
+      if (total === 0) {
+        catEl.innerHTML = `<p class="text-slate-400">暫無數據</p>`;
+        memEl.innerHTML = `<p class="text-slate-400">暫無數據</p>`;
+        return;
+      }
+
+      const catMap = {};
+      list.forEach(e => { catMap[e.categoryId] = (catMap[e.categoryId] || 0) + Number(e.amount); });
+      catEl.innerHTML = Object.entries(catMap).sort((a, b) => b[1] - a[1]).map(([cid, amt]) => {
+        const pct = Math.round((amt / total) * 100);
+        const c = CATEGORIES[cid] || { name: cid, color: "#0d9488" };
+        return `
+          <div>
+            <div class="flex justify-between mb-1"><span>${c.name}</span><span class="font-bold">$${amt.toLocaleString()} (${pct}%)</span></div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div style="width:${pct}%; background:${c.color}" class="h-full rounded-full"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      const memMap = {};
+      list.forEach(e => { memMap[e.memberId] = (memMap[e.memberId] || 0) + Number(e.amount); });
+      memEl.innerHTML = Object.entries(memMap).sort((a, b) => b[1] - a[1]).map(([mid, amt]) => {
+        const pct = Math.round((amt / total) * 100);
+        const m = familyData.members.find(x => x.id === mid) || { emoji: "👤", name: "成員" };
+        return `
+          <div>
+            <div class="flex justify-between mb-1"><span>${m.emoji} ${m.name}</span><span class="font-bold">$${amt.toLocaleString()} (${pct}%)</span></div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div style="width:${pct}%" class="h-full bg-teal-600 rounded-full"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMonthlyAndMultiMonthCharts(scopedAllMonths, monthScoped, baseMonthStr, budget) {
+      const [baseY, baseM] = baseMonthStr.split('-').map(Number);
+      const monthsList = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(baseY, baseM - 1 - i, 1);
+        monthsList.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+
+      const monthlyTotals = monthsList.map(ym =>
+        scopedAllMonths.filter(e => (e.date || '').startsWith(ym)).reduce((sum, e) => sum + Number(e.amount || 0), 0)
+      );
+
+      document.getElementById('multiMonthScopeTag').textContent = viewScope === 'personal' ? '👤 個人帳目視角' : '🏠 家庭整體視角';
+
+      if (multiMonthChartInstance) multiMonthChartInstance.destroy();
+      const datasets = [{
+        type: 'bar',
+        label: viewScope === 'personal' ? '個人月度總支出 (HKD)' : '家庭月度總支出 (HKD)',
+        data: monthlyTotals,
+        backgroundColor: monthlyTotals.map(v => (viewScope === 'family' && v > budget) ? '#e11d48' : '#0d9488'),
+        borderRadius: 8,
+        order: 1
+      }];
+
+      if (viewScope === 'family') {
+        datasets.push({
+          type: 'line',
+          label: '家庭月度總預算線',
+          data: monthsList.map(() => budget),
+          borderColor: '#f59e0b',
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+          order: 0
+        });
+      }
+
+      multiMonthChartInstance = new Chart(document.getElementById('multiMonthTrendChart'), {
+        type: 'bar',
+        data: { labels: monthsList, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString() } } }
+        }
+      });
+
+      const catTotals = {};
+      monthScoped.forEach(e => { catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + Number(e.amount); });
+      if (catChartInstance) catChartInstance.destroy();
+      catChartInstance = new Chart(document.getElementById('monthlyCatChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(catTotals).map(k => CATEGORIES[k]?.name || k),
+          datasets: [{ data: Object.values(catTotals), backgroundColor: Object.keys(catTotals).map(k => CATEGORIES[k]?.color || "#64748b") }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      });
+
+      const memTotals = {};
+      monthScoped.forEach(e => { memTotals[e.memberId] = (memTotals[e.memberId] || 0) + Number(e.amount); });
+      if (memChartInstance) memChartInstance.destroy();
+      memChartInstance = new Chart(document.getElementById('monthlyMemberChart'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(memTotals).map(mid => {
+            const m = familyData.members.find(x => x.id === mid);
+            return m ? `${m.emoji} ${m.name}` : mid;
+          }),
+          datasets: [{ label: '開支 (HKD)', data: Object.values(memTotals), backgroundColor: '#0f766e', borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // ==================== 週結批量補入 ====================
+    function initBatchRows() {
+      const container = document.getElementById('batchRowsContainer');
+      if (!container || !familyData) return;
+      container.innerHTML = "";
+      for (let i = 0; i < 3; i++) window.addBatchRow();
+    }
+
+    window.addBatchRow = function() {
+      const container = document.getElementById('batchRowsContainer');
+      const memberOpts = familyData.members.map(m =>
+        `<option value="${m.id}" ${m.id === userProfile?.memberId ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
+      ).join('');
+      const row = document.createElement('div');
+      row.className = "grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 batch-row";
+      row.innerHTML = `
+        <input type="date" value="${todayISO}" class="b-date px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+        <select class="b-mem px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">${memberOpts}</select>
+        <select class="b-cat px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+          <option value="food">🍱 飲食買餸</option>
+          <option value="transport">🚇 交通出行</option>
+          <option value="shopping">🛍️ 日常購物</option>
+          <option value="kids">🧸 子女用品</option>
+          <option value="other">📦 其他</option>
+        </select>
+        <input type="text" placeholder="項目(選填)" class="b-item px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+        <input type="number" placeholder="金額 $" class="b-amt px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+      `;
+      container.appendChild(row);
+    };
+
+    window.submitBatchExpenses = function() {
+      const rows = document.querySelectorAll('.batch-row');
+      const items = [];
+      for (const r of rows) {
+        const amt = Number(r.querySelector('.b-amt').value);
+        if (amt > 0) {
+          items.push({
+            memberId: r.querySelector('.b-mem').value,
+            categoryId: r.querySelector('.b-cat').value,
+            item: r.querySelector('.b-item').value.trim(),
+            amount: amt,
+            date: r.querySelector('.b-date').value,
+            isPrivate: false,
+            verified: true
+          });
+        }
+      }
+      if (items.length > 0) {
+        window.parent.postMessage({ type: 'BUDGET_BATCH_ADD', payload: items }, '*');
+        alert(`已成功批量寫入 ${items.length} 筆開支至雲端帳本！`);
+        initBatchRows();
+      }
+    };
+
+    window.toggleExpenseField = function(expId, field, value) {
+      window.parent.postMessage({ type: 'BUDGET_UPDATE_EXPENSE', payload: { id: expId, updates: { [field]: value } } }, '*');
+    };
+
+    window.deleteExpenseItem = function(expId) {
+      if (confirm("確定要從雲端刪除這筆開支紀錄嗎？")) {
+        window.parent.postMessage({ type: 'BUDGET_DELETE_EXPENSE', payload: { id: expId } }, '*');
+      }
+    };
+
+    window.switchBudgetSubTab = function(sub) {
+      ['add', 'daily', 'weekly', 'monthly'].forEach(s => {
+        document.getElementById(`bpanel-${s}`).classList.toggle('hidden', s !== sub);
+        const btn = document.getElementById(`bsub-${s}`);
+        if (s === sub) { btn.classList.add('tab-active'); btn.classList.remove('text-slate-600'); }
+        else { btn.classList.remove('tab-active'); btn.classList.add('text-slate-600'); }
+      });
+      if (sub === 'monthly') renderAllBudgetViews();
+    };
+  </script>
+</body>
+</html>
