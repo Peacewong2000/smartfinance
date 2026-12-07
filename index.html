@@ -81,7 +81,6 @@
         <button id="tabJoinFam" class="py-2 rounded-lg text-xs font-bold text-slate-500 transition">🔑 輸入邀請碼配對角色</button>
       </div>
 
-      <!-- 建立新家庭表單（支援預先新增家人角色） -->
       <form id="createFamilyForm" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">家庭名稱 *</label>
@@ -104,7 +103,6 @@
           </div>
         </div>
 
-        <!-- 預先建立其他成員角色（方便家人之後憑邀請碼直接認領） -->
         <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-slate-700">預先建立其他同住成員角色（選填）</label>
@@ -130,7 +128,6 @@
         </button>
       </form>
 
-      <!-- 加入現有家庭表單（配對未綁定之家庭角色） -->
       <form id="joinFamilyForm" class="hidden space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">輸入家庭邀請碼</label>
@@ -174,10 +171,9 @@
         <div class="flex items-center gap-2 shrink-0 cursor-pointer" onclick="switchHubApp('home')">
           <span class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-base">🏠</span>
           <span id="navBrandTitle" class="font-bold text-sm sm:text-base tracking-tight">家・理財與溝通中心</span>
-          <span id="navBackHint" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-teal-100">← 返回主版面</span>
+          <span id="navBackHint" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-teal-100">← 返回總儀錶版</span>
         </div>
 
-        <!-- 導航按鈕列：中央檔案 + 四大工具 -->
         <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1">
           <button onclick="switchHubApp('profile')" id="nav-profile" class="hub-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-500/25 border border-teal-400/30 hover:bg-teal-500/40 text-teal-100 whitespace-nowrap transition">
             📋 家庭資料中心
@@ -196,7 +192,6 @@
           </button>
         </nav>
 
-        <!-- 邀請碼與登出 -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="copyInviteCode()" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-900/80 border border-teal-700 text-xs text-teal-200 hover:text-white" title="點擊複製家庭邀請碼">
             <span>邀請碼:</span>
@@ -209,116 +204,176 @@
       </div>
     </header>
 
-    <!-- ==================== VIEW 0: HUB 首頁入口 (2x2 版面 + 資料連動總覽) ==================== -->
+    <!-- ==================== VIEW 0: 總體計分儀錶版 (Executive Scoreboard Dashboard) ==================== -->
     <main id="view-home" class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-6">
-      <!-- 頂部家庭身份與中央資料庫狀態橫幅 -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-teal-900/5">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1">
-            <span id="welcomeMemberBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800">載入中...</span>
-            <span id="profileCompletenessBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800">中央家庭檔案狀態</span>
+
+      <!-- 1. 頂部總體健康度橫幅 (Hero Score Banner) -->
+      <div class="bg-gradient-to-br from-[#0f2a2e] via-[#163d43] to-[#0f2a2e] text-white rounded-3xl p-6 sm:p-7 card-shadow relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-52 h-52 bg-teal-400/15 rounded-full blur-3xl"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="welcomeMemberBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-teal-500/25 border border-teal-400/30 text-teal-100">載入中...</span>
+              <span id="profileCompletenessBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-white/10 text-amber-200">中央家庭檔案</span>
+            </div>
+            <h1 id="welcomeFamilyTitle" class="text-2xl sm:text-3xl font-black tracking-tight">家庭財務與溝通總覽儀錶版</h1>
+            <p class="text-xs text-teal-100/80">
+              家庭邀請碼：<span id="homeInviteCode" class="font-mono font-bold text-white select-all">---</span> • 點擊任何指標卡可直接進入該工具更新數據
+            </p>
           </div>
-          <h2 id="welcomeFamilyTitle" class="text-xl font-black text-slate-800">家庭理財與溝通中心</h2>
-          <p class="text-xs text-slate-500 mt-1">
-            邀請碼：<span id="homeInviteCode" class="font-mono font-bold text-teal-700 select-all">---</span>（家人登入輸入邀請碼即可認領對應家庭角色）
-          </p>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl px-4 py-3 text-center">
+              <span class="block text-[11px] text-teal-200 font-bold">家庭理財與溝通指數</span>
+              <div class="flex items-baseline justify-center gap-1 mt-0.5">
+                <span id="overallMasterScore" class="text-3xl font-black text-emerald-300">--</span>
+                <span class="text-xs text-teal-200">/ 100</span>
+              </div>
+            </div>
+            <button onclick="switchHubApp('profile')" class="px-4 py-3.5 rounded-2xl bg-white text-[#0f2a2e] hover:bg-teal-50 font-black text-xs shadow-md transition">
+              📋 家庭基準資料
+            </button>
+          </div>
         </div>
-        <button onclick="switchHubApp('profile')" class="px-5 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold self-start sm:self-center shadow-sm transition flex items-center gap-2">
-          <span>📋 編輯家庭與個人基準資料</span>
-        </button>
       </div>
 
-      <!-- 2x2 四大版塊卡片 -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- 1. 家計通 -->
-        <div onclick="switchHubApp('budget')" class="bg-white rounded-3xl p-6 card-shadow hover:translate-y-[-2px] transition cursor-pointer border border-transparent hover:border-teal-600/30 flex flex-col justify-between">
+      <!-- 2. 四大核心計分指標卡 (4 KPI Score Cards - 可直接點擊進入工具) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- 指標卡 1：連續記帳天數 -->
+        <div onclick="switchHubApp('budget')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-teal-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
-            <div class="flex justify-between items-start mb-4">
-              <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-2xl">💳</div>
-              <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold">01 • 日常收支管理</span>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">🔥</span>
+              <span id="kpiStreakStatus" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">記帳習慣</span>
             </div>
-            <h3 class="text-lg font-black text-slate-800 mb-2">家計通・個人與家庭雙視角帳本</h3>
-            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              自動帶入家庭成員與月度預算，支援個人/家庭雙視角、日結、週結與多月追蹤；所累積的實際月均開支會自動成為退休規劃器的原始數據。
-            </p>
+            <p class="text-xs font-bold text-slate-400">連續記帳紀錄</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="kpiStreakDays" class="text-3xl font-black text-slate-800">0</span>
+              <span class="text-sm font-bold text-slate-500">日</span>
+            </div>
+            <p id="kpiStreakSub" class="text-[11px] text-slate-500 mt-2">本月累計記帳 0 筆</p>
           </div>
-          <div class="flex items-center justify-between text-teal-700 font-bold text-sm pt-3 border-t border-slate-100">
-            <span>進入家計通應用</span>
-            <span>→</span>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
+            <span>前往家計通記帳</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
 
-        <!-- 2. 退休規劃 -->
-        <div onclick="switchHubApp('retire')" class="bg-white rounded-3xl p-6 card-shadow hover:translate-y-[-2px] transition cursor-pointer border border-transparent hover:border-emerald-600/30 flex flex-col justify-between">
+        <!-- 指標卡 2：最新退休規劃分數 -->
+        <div onclick="switchHubApp('retire')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-emerald-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
-            <div class="flex justify-between items-start mb-4">
-              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl">📈</div>
-              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">02 • 長遠財務規劃</span>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl">📈</span>
+              <span id="kpiRetireBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">尚未評估</span>
             </div>
-            <h3 class="text-lg font-black text-slate-800 mb-2">香港退休準備規劃器 (SSF 評估模型)</h3>
-            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              自動預填你在「家庭資料中心」的年齡、月入、存款、投資、MPF 及「家計通」的實際開支；你可隨時在工具內修改數字做模擬而不影響中央檔案。
-            </p>
+            <p class="text-xs font-bold text-slate-400">最新退休規劃分數 (SSF)</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="kpiRetireScore" class="text-3xl font-black text-slate-800">--</span>
+              <span class="text-sm font-bold text-slate-500">/ 9 分</span>
+            </div>
+            <p id="kpiRetireSub" class="text-[11px] text-slate-500 mt-2">點擊執行退休準備模擬</p>
           </div>
-          <div class="flex items-center justify-between text-emerald-700 font-bold text-sm pt-3 border-t border-slate-100">
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
             <span>進入退休規劃器</span>
-            <span>→</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
 
-        <!-- 3. 社會援助資格快篩 -->
-        <div onclick="switchHubApp('welfare')" class="bg-white rounded-3xl p-6 card-shadow hover:translate-y-[-2px] transition cursor-pointer border border-transparent hover:border-blue-600/30 flex flex-col justify-between">
+        <!-- 指標卡 3：可申請社會服務項數 -->
+        <div onclick="switchHubApp('welfare')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-blue-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
-            <div class="flex justify-between items-start mb-4">
-              <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-2xl">🤝</div>
-              <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">03 • 2026 福利資格評估</span>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-xl">🤝</span>
+              <span id="kpiWelfareBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">2026 資格快篩</span>
             </div>
-            <h3 class="text-lg font-black text-slate-800 mb-2">香港家庭社會援助資格快篩器</h3>
-            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              直接讀取「家庭資料中心」的全戶成員年齡、工時、照顧時數、入息與資產進行篩選；工具內亦容許隨意修改測試假設情況。
-            </p>
+            <p class="text-xs font-bold text-slate-400">可申請社會服務</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="kpiWelfareCount" class="text-3xl font-black text-slate-800">--</span>
+              <span class="text-sm font-bold text-slate-500">項</span>
+            </div>
+            <p id="kpiWelfareSub" class="text-[11px] text-slate-500 mt-2">點擊檢視全戶津貼與減免</p>
           </div>
-          <div class="flex items-center justify-between text-blue-700 font-bold text-sm pt-3 border-t border-slate-100">
-            <span>進入社會援助快篩器</span>
-            <span>→</span>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <span>進入社會援助快篩</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
 
-        <!-- 4. NVC 溝通助手 -->
-        <div onclick="switchHubApp('nvc')" class="bg-white rounded-3xl p-6 card-shadow hover:translate-y-[-2px] transition cursor-pointer border border-transparent hover:border-amber-500/30 flex flex-col justify-between">
+        <!-- 指標卡 4：最新非暴力溝通分數 -->
+        <div onclick="switchHubApp('nvc')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-amber-500/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
-            <div class="flex justify-between items-start mb-4">
-              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl">🕊️</div>
-              <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">04 • 家庭關係協作</span>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center text-xl">🕊️</span>
+              <span id="kpiNvcBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800">NVC 練習</span>
             </div>
-            <h3 class="text-lg font-black text-slate-800 mb-2">家庭非暴力溝通助手 (NVC Chat)</h3>
-            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              練習將理財與生活分歧轉化為「觀察、感受、需要、請求」。練習成績自動記錄於個人檔案並同步至家庭互勉榜。
-            </p>
+            <p class="text-xs font-bold text-slate-400">最新非暴力溝通分數</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="kpiNvcLatestScore" class="text-3xl font-black text-slate-800">--</span>
+              <span class="text-sm font-bold text-slate-500">分</span>
+            </div>
+            <p id="kpiNvcSub" class="text-[11px] text-slate-500 mt-2">個人最高：-- 分（累計 0 次）</p>
           </div>
-          <div class="flex items-center justify-between text-amber-700 font-bold text-sm pt-3 border-t border-slate-100">
-            <span>開啟 NVC 滿版工作區</span>
-            <span>→</span>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
+            <span>開啟 NVC 溝通助手</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
+        </div>
+
+      </div>
+
+      <!-- 3. 家庭本月財務與 NVC 互動雙欄看板 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 左欄：家庭本月預算執行摘要 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
+              <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">查看詳情 →</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-center bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+              <div>
+                <span class="block text-[11px] text-slate-400 font-bold">我的本月支出</span>
+                <span id="dashMyMonthSpent" class="text-base font-black text-slate-800">$0</span>
+              </div>
+              <div class="border-x border-slate-200">
+                <span class="block text-[11px] text-slate-400 font-bold">全家本月支出</span>
+                <span id="dashFamMonthSpent" class="text-base font-black text-teal-800">$0</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400 font-bold">本月剩餘預算</span>
+                <span id="dashFamRemaining" class="text-base font-black text-emerald-600">$25,000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="text-slate-500">月度總預算消耗比例</span>
+              <span id="dashBudgetPctText" class="text-teal-800">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div id="dashBudgetBar" class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右欄：家庭 NVC 非暴力溝通互勉榜 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-black text-slate-800">🏆 家庭 NVC 非暴力溝通成績榜</h3>
+              <p class="text-[11px] text-slate-400">個人每次明細獨立保存，最高分與練習次數與家人共享</p>
+            </div>
+            <button onclick="switchHubApp('nvc')" class="text-xs font-bold text-amber-700 hover:underline">去練習 →</button>
+          </div>
+          <div id="familyNvcLeaderboard" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
-      <!-- 家庭 NVC 溝通練習成績互勉榜 -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-amber-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-base font-black text-slate-800">🏆 家庭 NVC 非暴力溝通練習成績榜</h3>
-            <p class="text-xs text-slate-500">個人明細保存於本人帳號，最高分與練習次數與家人共享互勉</p>
-          </div>
-          <span id="myNvcPersonalSummary" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200">
-            我的紀錄：尚未練習
-          </span>
-        </div>
-        <div id="familyNvcLeaderboard" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
-      </div>
     </main>
 
-    <!-- ==================== VIEW PROFILE: 家庭與個人基準資料中心 (Central Master Data) ==================== -->
+    <!-- ==================== VIEW PROFILE: 家庭與個人基準資料中心 ==================== -->
     <section id="view-profile" class="hidden max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5">
       <div class="bg-gradient-to-r from-[#0f2a2e] to-[#163d43] text-white rounded-3xl p-6 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -333,7 +388,6 @@
         </button>
       </div>
 
-      <!-- 1. 全戶住屋與月度預算設定 -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h3 class="text-base font-black text-slate-800">1. 全戶住屋、自住物業與月度預算</h3>
@@ -361,7 +415,6 @@
         </div>
       </div>
 
-      <!-- 2. 家庭成員詳細檔案列表 -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -372,22 +425,21 @@
             ＋ 新增家庭成員角色
           </button>
         </div>
-
         <div id="centralMembersEditor" class="space-y-4"></div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 1: 家計通 (獨立模組 modules/budget.html) ==================== -->
+    <!-- ==================== VIEW 1: 家計通 ==================== -->
     <section id="view-budget" class="hidden w-full bg-[#f4f2ed]" style="height: calc(100vh - 54px);">
       <iframe id="frame-budget" src="modules/budget.html" class="w-full h-full border-0 block" title="家計通"></iframe>
     </section>
 
-    <!-- ==================== VIEW 2: 退休規劃 (獨立模組 modules/retire.html) ==================== -->
+    <!-- ==================== VIEW 2: 退休規劃 ==================== -->
     <section id="view-retire" class="hidden flex-1 flex flex-col w-full" style="height: calc(100vh - 54px);">
       <div class="bg-slate-800 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-700 shrink-0">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">SSF 評估模型</span>
-          <span id="retireDataHint" class="text-slate-300 hidden sm:inline">已載入個人基準資料與家計通近月開支（修改不影響中央檔案）</span>
+          <span class="text-slate-300 hidden sm:inline">運算結果分數會自動同步至主畫面儀錶版</span>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="resetRetireFromCentral()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-bold transition">
@@ -401,12 +453,12 @@
       <iframe id="frame-retire" src="modules/retire.html" class="w-full flex-1 border-0 block bg-slate-50" title="香港退休準備規劃器"></iframe>
     </section>
 
-    <!-- ==================== VIEW 3: 社會援助快篩 (獨立模組 modules/welfare.html) ==================== -->
+    <!-- ==================== VIEW 3: 社會援助快篩 ==================== -->
     <section id="view-welfare" class="hidden flex-1 flex flex-col w-full" style="height: calc(100vh - 54px);">
       <div class="bg-blue-950 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-blue-900 shrink-0">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-blue-500/30 text-blue-200 font-bold">2026 規則引擎</span>
-          <span class="text-blue-100 hidden sm:inline">已自動帶入中央家庭檔案（可自由修改試算，不影響中央資料）</span>
+          <span class="text-blue-100 hidden sm:inline">分析完成後，可申請福利項數會自動同步至主畫面儀錶版</span>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="resetWelfareFromCentral()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold transition">
@@ -420,12 +472,12 @@
       <iframe id="frame-welfare" src="modules/welfare.html" class="w-full flex-1 border-0 block bg-[#f8fafc]" title="香港家庭社會援助資格快篩器"></iframe>
     </section>
 
-    <!-- ==================== VIEW 4: NVC 溝通助手 (滿版工作區 + 雙層成績同步) ==================== -->
+    <!-- ==================== VIEW 4: NVC 溝通助手 ==================== -->
     <section id="view-nvc" class="hidden flex-1 flex flex-col w-full bg-white" style="height: calc(100vh - 54px);">
       <div class="bg-amber-50 border-b border-amber-200/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         <div class="flex items-center gap-3">
           <span class="font-bold text-amber-900">🕊️ 家庭非暴力溝通助手</span>
-          <span id="nvcBarScoreBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-amber-800 font-bold">我的最高分：--</span>
+          <span id="nvcBarScoreBadge" class="px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-amber-800 font-bold">最新分數：--</span>
         </div>
         <div class="flex items-center gap-2">
           <button onclick="manualRecordNvcScore()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition">
@@ -473,10 +525,9 @@
     let allExpenses = [];
     let unsubscribeFamily = null;
     let unsubscribeExpenses = null;
-    let draftMembers = []; // 用於中央資料中心編輯的暫存陣列
-    let presetMembers = []; // 建立家庭時預先新增的角色清單
+    let draftMembers = [];
+    let presetMembers = [];
 
-    // ==================== 驗證狀態監聽 ====================
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (!user) {
@@ -517,36 +568,24 @@
 
     // ==================== 登入與註冊 ====================
     document.getElementById('btnGoogleLogin').addEventListener('click', async () => {
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) {
-        showAuthError("Google 登入失敗：" + err.message);
-      }
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+      catch (err) { showAuthError("Google 登入失敗：" + err.message); }
     });
 
     document.getElementById('emailAuthForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('authEmail').value.trim();
       const pw = document.getElementById('authPassword').value;
-      try {
-        await signInWithEmailAndPassword(auth, email, pw);
-      } catch (err) {
-        showAuthError("登入失敗：帳號或密碼錯誤 (" + err.code + ")");
-      }
+      try { await signInWithEmailAndPassword(auth, email, pw); }
+      catch (err) { showAuthError("登入失敗：帳號或密碼錯誤 (" + err.code + ")"); }
     });
 
     document.getElementById('btnEmailRegister').addEventListener('click', async () => {
       const email = document.getElementById('authEmail').value.trim();
       const pw = document.getElementById('authPassword').value;
-      if (!email || pw.length < 6) {
-        showAuthError("請輸入有效電郵及至少 6 位數密碼");
-        return;
-      }
-      try {
-        await createUserWithEmailAndPassword(auth, email, pw);
-      } catch (err) {
-        showAuthError("註冊失敗：" + err.message);
-      }
+      if (!email || pw.length < 6) return showAuthError("請輸入有效電郵及至少 6 位數密碼");
+      try { await createUserWithEmailAndPassword(auth, email, pw); }
+      catch (err) { showAuthError("註冊失敗：" + err.message); }
     });
 
     function showAuthError(msg) {
@@ -558,7 +597,7 @@
     document.getElementById('btnSignOut').addEventListener('click', () => signOut(auth));
     document.getElementById('btnLogoutOnboarding').addEventListener('click', () => signOut(auth));
 
-    // ==================== Onboarding：建立家庭（含預建角色）與邀請碼配對角色 ====================
+    // ==================== Onboarding：建立家庭與邀請碼配對角色 ====================
     document.getElementById('tabCreateFam').addEventListener('click', () => {
       document.getElementById('createFamilyForm').classList.remove('hidden');
       document.getElementById('joinFamilyForm').classList.add('hidden');
@@ -577,22 +616,13 @@
       const isChild = name.includes('仔') || name.includes('女') || emoji === '👦🏻' || emoji === '👧🏻';
       const isElder = name.includes('婆') || name.includes('公') || name.includes('爺') || name.includes('嫲') || emoji === '👴🏻' || emoji === '👵🏻';
       return {
-        id,
-        name,
-        emoji,
-        linkedUid,
+        id, name, emoji, linkedUid,
         role: isChild ? 'child' : (isElder ? 'parent' : 'core_adult'),
         age: isChild ? 10 : (isElder ? 70 : 38),
         marital: (isChild || isElder) ? 'single' : 'married',
-        monthlyIncome: 0,
-        monthlyWorkHours: 0,
-        monthlyCareHours: 0,
-        liquidAssets: 0,
-        investAssets: 0,
-        mpfAssets: 0,
-        isStudent: isChild,
-        isDisabled: false,
-        isWaitingCare: false
+        monthlyIncome: 0, monthlyWorkHours: 0, monthlyCareHours: 0,
+        liquidAssets: 0, investAssets: 0, mpfAssets: 0,
+        isStudent: isChild, isDisabled: false, isWaitingCare: false
       };
     }
 
@@ -606,8 +636,7 @@
     });
 
     function renderPresetMembers() {
-      const box = document.getElementById('presetMembersList');
-      box.innerHTML = presetMembers.map((pm, i) => `
+      document.getElementById('presetMembersList').innerHTML = presetMembers.map((pm, i) => `
         <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
           <span class="font-bold text-slate-700">${pm.emoji} ${pm.name} <span class="text-[10px] text-slate-400 font-normal">(待家人認領)</span></span>
           <button type="button" onclick="removePreset(${i})" class="text-rose-500 font-bold">✕</button>
@@ -628,27 +657,20 @@
         { id: "family_shared", name: "全家共用", emoji: "🏠", linkedUid: null },
         createDefaultMemberObj(myMemberId, mName, mEmoji, currentUser.uid)
       ];
-
       presetMembers.forEach((pm, idx) => {
         membersArr.push(createDefaultMemberObj(`m_pre_${Date.now()}_${idx}`, pm.name, pm.emoji, null));
       });
 
-      const newFamDoc = {
-        name: famName,
-        inviteCode,
-        monthlyBudget: 25000,
+      const famRef = await addDoc(collection(db, "families"), {
+        name: famName, inviteCode, monthlyBudget: 25000,
         housing: { monthlyRent: 0, ownerProperty: 0 },
-        profileCompleted: false,
-        memberUids: [currentUser.uid],
-        members: membersArr,
-        nvcLeaderboard: {},
-        createdAt: serverTimestamp()
-      };
+        profileCompleted: false, memberUids: [currentUser.uid],
+        members: membersArr, nvcLeaderboard: {}, createdAt: serverTimestamp()
+      });
 
-      const famRef = await addDoc(collection(db, "families"), newFamDoc);
       userProfile = { familyId: famRef.id, memberId: myMemberId };
       await setDoc(doc(db, "users", currentUser.uid), userProfile);
-      startFamilyRealtimeSync(famRef.id, true); // 新建立家庭後直接引導至「家庭資料中心」填寫基準資料
+      startFamilyRealtimeSync(famRef.id, true);
     });
 
     let foundJoinFamily = null;
@@ -676,10 +698,8 @@
 
       const sel = document.getElementById('existingMemberSelect');
       sel.innerHTML = "";
-      let unclaimedCount = 0;
       foundJoinFamily.members.forEach(m => {
         if (m.id !== 'family_shared' && !m.linkedUid) {
-          unclaimedCount++;
           const ageHint = m.age ? ` (${m.age}歲)` : '';
           sel.innerHTML += `<option value="${m.id}">🔗 配對角色：${m.emoji} ${m.name}${ageHint}</option>`;
         }
@@ -731,7 +751,7 @@
       unsubscribeFamily = onSnapshot(doc(db, "families", familyId), (docSnap) => {
         if (!docSnap.exists()) return;
         familyData = { id: docSnap.id, ...docSnap.data() };
-        updateHubUI();
+        updateDashboardUI();
         renderCentralProfileEditor();
         broadcastToAllModules();
         showScreen('mainApp');
@@ -747,25 +767,195 @@
       const expQ = query(collection(db, "expenses"), where("familyId", "==", familyId));
       unsubscribeExpenses = onSnapshot(expQ, (snap) => {
         allExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        updateDashboardUI();
         broadcastToBudgetModule();
-        broadcastToRetireModule(); // 家計通開支變動時，更新退休規劃器的基準開支提示
+        broadcastToRetireModule();
       });
     }
 
-    // 計算家計通近月實際開支（供退休規劃器作基準提示）
+    // ==================== 計算連續記帳天數 (Streak) ====================
+    function calculateBookkeepingStreak() {
+      if (!allExpenses || allExpenses.length === 0) return { streak: 0, loggedToday: false, monthCount: 0 };
+
+      const uniqueDates = new Set(allExpenses.map(e => e.date).filter(Boolean));
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+      const todayStr = toISO(now);
+      const thisMonthStr = todayStr.slice(0, 7);
+      const monthCount = allExpenses.filter(e => (e.date || '').startsWith(thisMonthStr)).length;
+
+      const loggedToday = uniqueDates.has(todayStr);
+      let cursor = new Date(now);
+      if (!loggedToday) {
+        // 若今日尚未入帳，檢查昨日是否有記帳，保留連續紀錄機會
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      let streak = 0;
+      while (uniqueDates.has(toISO(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      return { streak, loggedToday, monthCount };
+    }
+
+    // ==================== 更新總體計分儀錶版 UI ====================
+    function updateDashboardUI() {
+      if (!familyData) return;
+
+      const me = familyData.members.find(m => m.id === userProfile?.memberId);
+      document.getElementById('welcomeMemberBadge').textContent = me ? `${me.emoji} ${me.name}` : "家庭成員";
+      document.getElementById('welcomeFamilyTitle').textContent = `${familyData.name}・總體計分儀錶版`;
+      document.getElementById('headerInviteCode').textContent = familyData.inviteCode;
+      document.getElementById('homeInviteCode').textContent = familyData.inviteCode;
+
+      const compBadge = document.getElementById('profileCompletenessBadge');
+      if (familyData.profileCompleted) {
+        compBadge.textContent = "✅ 中央基準檔案已就緒";
+        compBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200";
+      } else {
+        compBadge.textContent = "⚠️ 建議先填寫家庭基準資料";
+        compBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200";
+      }
+
+      // 1. 連續記帳指標
+      const { streak, loggedToday, monthCount } = calculateBookkeepingStreak();
+      document.getElementById('kpiStreakDays').textContent = streak;
+      const streakStatusEl = document.getElementById('kpiStreakStatus');
+      if (loggedToday) {
+        streakStatusEl.textContent = "✓ 今日已記帳";
+        streakStatusEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700";
+      } else if (streak > 0) {
+        streakStatusEl.textContent = "⏳ 今日待記帳";
+        streakStatusEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700";
+      } else {
+        streakStatusEl.textContent = "開始記帳";
+        streakStatusEl.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+      }
+      document.getElementById('kpiStreakSub').textContent = `本月全戶累計記帳 ${monthCount} 筆`;
+
+      // 2. 最新退休規劃分數 (SSF 滿分 9 分)
+      const ret = userProfile?.retireSummary;
+      const retBadge = document.getElementById('kpiRetireBadge');
+      if (ret && typeof ret.totalScore === 'number') {
+        document.getElementById('kpiRetireScore').textContent = ret.totalScore;
+        if (ret.totalScore >= 7) {
+          retBadge.textContent = "準備充足";
+          retBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700";
+        } else if (ret.totalScore >= 5) {
+          retBadge.textContent = "尚算穩健";
+          retBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700";
+        } else {
+          retBadge.textContent = "需加強儲備";
+          retBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700";
+        }
+        document.getElementById('kpiRetireSub').textContent = ret.shortfallAge
+          ? `預計 ${ret.shortfallAge} 歲出現缺口 (${ret.updatedAt || ''})`
+          : `100 歲前無缺口 (${ret.updatedAt || ''})`;
+      } else {
+        document.getElementById('kpiRetireScore').textContent = "--";
+        retBadge.textContent = "尚未評估";
+        retBadge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+        document.getElementById('kpiRetireSub').textContent = "點擊進入執行退休模擬";
+      }
+
+      // 3. 可申請社會服務項數
+      const wel = familyData?.welfareSummary;
+      const welBadge = document.getElementById('kpiWelfareBadge');
+      if (wel && typeof wel.eligibleCount === 'number') {
+        document.getElementById('kpiWelfareCount').textContent = wel.eligibleCount;
+        welBadge.textContent = wel.eligibleCount > 0 ? "有合資格項目" : "暫無合資格";
+        welBadge.className = wel.eligibleCount > 0
+          ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700"
+          : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+        document.getElementById('kpiWelfareSub').textContent = wel.monthlyCash > 0
+          ? `預計每月現金津貼 $${wel.monthlyCash.toLocaleString()}`
+          : `含按年津貼/費用減免 (${wel.updatedAt || ''})`;
+      } else {
+        document.getElementById('kpiWelfareCount').textContent = "--";
+        welBadge.textContent = "尚未快篩";
+        document.getElementById('kpiWelfareSub').textContent = "點擊分析全戶可申請福利";
+      }
+
+      // 4. 最新非暴力溝通分數
+      const myStats = userProfile?.nvcStats;
+      if (myStats && myStats.totalPlays > 0) {
+        document.getElementById('kpiNvcLatestScore').textContent = myStats.lastScore ?? myStats.bestScore;
+        document.getElementById('kpiNvcSub').textContent = `個人最高：${myStats.bestScore} 分（累計 ${myStats.totalPlays} 次）`;
+        document.getElementById('nvcBarScoreBadge').textContent = `最新：${myStats.lastScore} 分 / 最高：${myStats.bestScore} 分`;
+      } else {
+        document.getElementById('kpiNvcLatestScore').textContent = "--";
+        document.getElementById('kpiNvcSub').textContent = "個人最高：-- 分（尚未練習）";
+      }
+
+      // 5. 計算「家庭理財與溝通總指數 (滿分 100)」
+      // 記帳習慣 30分 + 退休評分 35分 + NVC 溝通 35分
+      const streakPts = Math.min(30, streak * 5);
+      const retirePts = (ret && typeof ret.totalScore === 'number') ? Math.round((ret.totalScore / 9) * 35) : 0;
+      const nvcScoreVal = myStats?.lastScore ?? myStats?.bestScore ?? 0;
+      const nvcPts = myStats?.totalPlays > 0 ? Math.round((Math.min(100, nvcScoreVal) / 100) * 35) : 0;
+      const masterTotal = streakPts + retirePts + nvcPts;
+      document.getElementById('overallMasterScore').textContent = masterTotal;
+
+      // 6. 更新本月家庭預算摘要條
+      const curMonth = new Date().toISOString().slice(0, 7);
+      const monthAll = allExpenses.filter(e => (e.date || '').startsWith(curMonth));
+      const monthMine = monthAll.filter(e => e.memberId === userProfile?.memberId || e.createdByUid === currentUser?.uid);
+      const mySum = monthMine.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const famSum = monthAll.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const budget = Number(familyData.monthlyBudget || 25000);
+      const rem = budget - famSum;
+      const pct = budget > 0 ? Math.min(100, Math.round((famSum / budget) * 100)) : 0;
+
+      document.getElementById('dashMyMonthSpent').textContent = `$${mySum.toLocaleString()}`;
+      document.getElementById('dashFamMonthSpent').textContent = `$${famSum.toLocaleString()}`;
+      const remEl = document.getElementById('dashFamRemaining');
+      remEl.textContent = `$${rem.toLocaleString()}`;
+      remEl.className = `text-base font-black ${rem >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('dashBudgetPctText').textContent = `${pct}% ($${famSum.toLocaleString()} / $${budget.toLocaleString()})`;
+      const barEl = document.getElementById('dashBudgetBar');
+      barEl.style.width = `${pct}%`;
+      barEl.className = `h-full rounded-full transition-all duration-500 ${rem >= 0 ? 'bg-teal-600' : 'bg-rose-500'}`;
+
+      // 7. 家庭 NVC 互勉榜
+      const board = familyData.nvcLeaderboard || {};
+      const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
+      document.getElementById('familyNvcLeaderboard').innerHTML = realMembers.map(m => {
+        const rec = board[m.id];
+        const isMe = m.id === userProfile?.memberId;
+        return `
+          <div class="p-3 rounded-2xl border ${isMe ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${m.emoji}</span>
+              <div>
+                <p class="text-xs font-black text-slate-800">${m.name} ${isMe ? '<span class="text-[10px] text-amber-700">(我)</span>' : ''}</p>
+                <p class="text-[11px] text-slate-400">${rec ? `最新 ${rec.lastScore} 分 • 累計 ${rec.totalPlays} 次` : '尚未開始練習'}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-black ${rec ? 'text-amber-700' : 'text-slate-300'}">${rec ? rec.bestScore + ' 分' : '--'}</span>
+              <span class="block text-[10px] text-slate-400">個人最高</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 基準資料組裝與廣播 ====================
     function getRecentMonthlyExpenseEstimate() {
       if (!allExpenses || allExpenses.length === 0) return null;
       const myMemberId = userProfile?.memberId;
       const myExps = allExpenses.filter(e => e.memberId === myMemberId || e.createdByUid === currentUser?.uid);
       const targetList = myExps.length > 0 ? myExps : allExpenses;
-
       const monthsSet = new Set(targetList.map(e => (e.date || '').slice(0, 7)).filter(Boolean));
       const monthCount = Math.max(1, monthsSet.size);
       const total = targetList.reduce((sum, e) => sum + Number(e.amount || 0), 0);
       return Math.round(total / monthCount);
     }
 
-    // 組裝發送給「退休規劃器」的中央基準資料包
     function buildRetireBaselinePayload() {
       if (!familyData || !userProfile) return null;
       const me = familyData.members.find(m => m.id === userProfile.memberId) || {};
@@ -785,7 +975,6 @@
       };
     }
 
-    // 組裝發送給「社會援助快篩器」的中央基準資料包
     function buildWelfareBaselinePayload() {
       if (!familyData) return null;
       const housing = familyData.housing || {};
@@ -812,8 +1001,8 @@
 
     function broadcastToAllModules() {
       broadcastToBudgetModule();
-      broadcastToRetireModule();
-      broadcastToWelfareModule();
+      broadcastToRetireModule(false);
+      broadcastToWelfareModule(false);
     }
 
     function broadcastToBudgetModule() {
@@ -830,12 +1019,8 @@
       const frame = document.getElementById('frame-retire');
       if (!frame || !frame.contentWindow || !familyData) return;
       const baseline = buildRetireBaselinePayload();
-      // 若用家有獨立存檔且非強制重設，優先載入獨立存檔，同時附上中央基準供參考
       const savedOverride = (!forceReset && userProfile?.retireSandboxParams) ? userProfile.retireSandboxParams : null;
-      frame.contentWindow.postMessage({
-        type: 'INIT_RETIRE_DATA',
-        payload: { baseline, savedOverride, forceReset }
-      }, '*');
+      frame.contentWindow.postMessage({ type: 'INIT_RETIRE_DATA', payload: { baseline, savedOverride, forceReset } }, '*');
     }
 
     function broadcastToWelfareModule(forceReset = false) {
@@ -843,10 +1028,7 @@
       if (!frame || !frame.contentWindow || !familyData) return;
       const baseline = buildWelfareBaselinePayload();
       const savedOverride = (!forceReset && familyData?.welfareOverride) ? familyData.welfareOverride : null;
-      frame.contentWindow.postMessage({
-        type: 'INIT_WELFARE_DATA',
-        payload: { baseline, savedOverride, forceReset }
-      }, '*');
+      frame.contentWindow.postMessage({ type: 'INIT_WELFARE_DATA', payload: { baseline, savedOverride, forceReset } }, '*');
     }
 
     document.getElementById('frame-budget').addEventListener('load', () => broadcastToBudgetModule());
@@ -854,25 +1036,19 @@
     document.getElementById('frame-welfare').addEventListener('load', () => broadcastToWelfareModule(false));
 
     window.resetRetireFromCentral = () => {
-      if (confirm("確定放棄工具內的個別修改，重新載入「家庭資料中心」與「家計通」的最新基準數據嗎？")) {
-        broadcastToRetireModule(true);
-      }
+      if (confirm("確定放棄工具內的個別修改，重新載入「家庭資料中心」與「家計通」的最新基準數據嗎？")) broadcastToRetireModule(true);
     };
-
     window.resetWelfareFromCentral = () => {
-      if (confirm("確定放棄試算修改，重新載入「家庭資料中心」的全戶基準資料嗎？")) {
-        broadcastToWelfareModule(true);
-      }
+      if (confirm("確定放棄試算修改，重新載入「家庭資料中心」的全戶基準資料嗎？")) broadcastToWelfareModule(true);
     };
 
-    // ==================== 家庭與個人基準資料中心 (編輯與雲端儲存) ====================
+    // ==================== 家庭與個人基準資料中心 ====================
     function renderCentralProfileEditor() {
       if (!familyData) return;
       document.getElementById('profileInviteCode').textContent = familyData.inviteCode;
       document.getElementById('profMonthlyBudget').value = familyData.monthlyBudget || 25000;
       document.getElementById('profMonthlyRent').value = familyData.housing?.monthlyRent || 0;
       document.getElementById('profOwnerProperty').value = familyData.housing?.ownerProperty || 0;
-
       draftMembers = JSON.parse(JSON.stringify(familyData.members.filter(m => m.id !== 'family_shared')));
       drawCentralMembersHTML();
     }
@@ -967,10 +1143,7 @@
 
     window.updateDraftMember = (idx, field, val) => { draftMembers[idx][field] = val; };
     window.removeDraftMember = (idx) => {
-      if (confirm("確定移除此成員角色？")) {
-        draftMembers.splice(idx, 1);
-        drawCentralMembersHTML();
-      }
+      if (confirm("確定移除此成員角色？")) { draftMembers.splice(idx, 1); drawCentralMembersHTML(); }
     };
     window.addCentralMember = () => {
       const name = prompt("請輸入新家庭成員稱呼（例如：細女、婆婆）：");
@@ -986,18 +1159,16 @@
       btn.textContent = "同步儲存中...";
       try {
         const sharedObj = familyData.members.find(m => m.id === 'family_shared') || { id: "family_shared", name: "全家共用", emoji: "🏠", linkedUid: null };
-        const updatedMembers = [sharedObj, ...draftMembers];
-        const monthlyBudget = Number(document.getElementById('profMonthlyBudget').value) || 25000;
-        const monthlyRent = Number(document.getElementById('profMonthlyRent').value) || 0;
-        const ownerProperty = Number(document.getElementById('profOwnerProperty').value) || 0;
-
         await updateDoc(doc(db, "families", familyData.id), {
-          members: updatedMembers,
-          monthlyBudget,
-          housing: { monthlyRent, ownerProperty },
+          members: [sharedObj, ...draftMembers],
+          monthlyBudget: Number(document.getElementById('profMonthlyBudget').value) || 25000,
+          housing: {
+            monthlyRent: Number(document.getElementById('profMonthlyRent').value) || 0,
+            ownerProperty: Number(document.getElementById('profOwnerProperty').value) || 0
+          },
           profileCompleted: true
         });
-        alert("✅ 家庭與個人基準資料已儲存至中央資料庫，並已同步更新至所有理財與福利工具！");
+        alert("✅ 家庭與個人基準資料已儲存，並已同步更新至所有理財與福利工具！");
       } finally {
         btn.disabled = false;
         btn.textContent = "☁️ 儲存並同步至所有工具";
@@ -1029,9 +1200,17 @@
         userProfile.retireSandboxParams = msg.payload;
         await updateDoc(doc(db, "users", currentUser.uid), { retireSandboxParams: msg.payload });
         alert("✅ 你的個人退休模擬參數已獨立儲存（不影響中央家庭資料）。");
+      } else if (msg.type === 'SYNC_RETIRE_SUMMARY' && msg.payload) {
+        // 自動同步最新退休規劃分數至個人檔案與主畫面儀錶版
+        userProfile.retireSummary = msg.payload;
+        await updateDoc(doc(db, "users", currentUser.uid), { retireSummary: msg.payload });
+        updateDashboardUI();
       } else if (msg.type === 'EXPORT_WELFARE_DATA' && familyData) {
         await updateDoc(doc(db, "families", familyData.id), { welfareOverride: msg.payload });
         alert("✅ 此份社會援助試算版本已儲存至家庭雲端（不影響中央家庭資料）。");
+      } else if (msg.type === 'SYNC_WELFARE_SUMMARY' && msg.payload && familyData) {
+        // 自動同步最新可申請社會服務項數至家庭檔案與主畫面儀錶版
+        await updateDoc(doc(db, "families", familyData.id), { welfareSummary: msg.payload });
       } else if (msg.type === 'SAVE_NVC_SCORE' && msg.payload) {
         await recordNvcPracticeScore(Number(msg.payload.score) || 0, msg.payload.note || '');
       }
@@ -1061,7 +1240,7 @@
           updatedAt: new Date().toISOString().split('T')[0]
         }
       });
-      updateHubUI();
+      updateDashboardUI();
     }
 
     window.manualRecordNvcScore = async function() {
@@ -1070,7 +1249,7 @@
       const score = parseFloat(input);
       if (isNaN(score) || score < 0) return alert("請輸入有效數字分數！");
       await recordNvcPracticeScore(score, "手動登記");
-      alert(`🎉 已記錄得分 ${score} 分！已同步更新至個人檔案與家庭互勉榜。`);
+      alert(`🎉 已記錄得分 ${score} 分！已同步更新至總體計分儀錶版。`);
     };
 
     window.requestModuleSave = function(frameId, msgType) {
@@ -1083,53 +1262,6 @@
       navigator.clipboard.writeText(familyData.inviteCode);
       alert("已複製家庭邀請碼：" + familyData.inviteCode);
     };
-
-    // ==================== 更新主殼 UI 與 NVC 成績看板 ====================
-    function updateHubUI() {
-      if (!familyData) return;
-      const me = familyData.members.find(m => m.id === userProfile?.memberId);
-      document.getElementById('welcomeMemberBadge').textContent = me ? `${me.emoji} ${me.name}` : "家庭成員";
-      document.getElementById('welcomeFamilyTitle').textContent = familyData.name;
-      document.getElementById('headerInviteCode').textContent = familyData.inviteCode;
-      document.getElementById('homeInviteCode').textContent = familyData.inviteCode;
-
-      const compBadge = document.getElementById('profileCompletenessBadge');
-      if (familyData.profileCompleted) {
-        compBadge.textContent = "✅ 中央基準檔案已就緒";
-        compBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700";
-      } else {
-        compBadge.textContent = "⚠️ 建議先填寫家庭基準資料";
-        compBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800";
-      }
-
-      const myStats = userProfile?.nvcStats;
-      if (myStats && myStats.totalPlays > 0) {
-        document.getElementById('myNvcPersonalSummary').textContent = `我的紀錄：最高 ${myStats.bestScore} 分（累計 ${myStats.totalPlays} 次）`;
-        document.getElementById('nvcBarScoreBadge').textContent = `我的最高分：${myStats.bestScore} 分 (最近 ${myStats.lastScore} 分)`;
-      }
-
-      const board = familyData.nvcLeaderboard || {};
-      const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
-      document.getElementById('familyNvcLeaderboard').innerHTML = realMembers.map(m => {
-        const rec = board[m.id];
-        const isMe = m.id === userProfile?.memberId;
-        return `
-          <div class="p-3.5 rounded-2xl border ${isMe ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${m.emoji}</span>
-              <div>
-                <p class="text-xs font-black text-slate-800">${m.name} ${isMe ? '<span class="text-[10px] text-amber-700">(我)</span>' : ''}</p>
-                <p class="text-[11px] text-slate-400">${rec ? `練習 ${rec.totalPlays} 次 • 最近 ${rec.updatedAt}` : '尚未開始練習'}</p>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-sm font-black ${rec ? 'text-amber-700' : 'text-slate-300'}">${rec ? rec.bestScore + ' 分' : '--'}</span>
-              <span class="block text-[10px] text-slate-400">最高分</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
 
     window.switchHubApp = function(target) {
       ['home', 'profile', 'budget', 'retire', 'welfare', 'nvc'].forEach(v => {
@@ -1146,9 +1278,7 @@
         btn.classList.remove('bg-white', 'text-[#0f2a2e]', 'font-bold');
       });
       const activeBtn = document.getElementById(`nav-${target}`);
-      if (activeBtn) {
-        activeBtn.classList.add('bg-white', 'text-[#0f2a2e]', 'font-bold');
-      }
+      if (activeBtn) activeBtn.classList.add('bg-white', 'text-[#0f2a2e]', 'font-bold');
 
       if (target === 'profile') renderCentralProfileEditor();
       if (target === 'budget') broadcastToBudgetModule();
