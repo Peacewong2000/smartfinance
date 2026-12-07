@@ -204,10 +204,10 @@
       </div>
     </header>
 
-    <!-- ==================== VIEW 0: 總體計分儀錶版 (Executive Scoreboard Dashboard) ==================== -->
+    <!-- ==================== VIEW 0: 總體計分儀錶版 ==================== -->
     <main id="view-home" class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-6">
 
-      <!-- 1. 頂部總體健康度橫幅 (Hero Score Banner) -->
+      <!-- 1. 頂部總體健康度橫幅 -->
       <div class="bg-gradient-to-br from-[#0f2a2e] via-[#163d43] to-[#0f2a2e] text-white rounded-3xl p-6 sm:p-7 card-shadow relative overflow-hidden">
         <div class="absolute -right-12 -top-12 w-52 h-52 bg-teal-400/15 rounded-full blur-3xl"></div>
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -237,9 +237,8 @@
         </div>
       </div>
 
-      <!-- 2. 四大核心計分指標卡 (4 KPI Score Cards - 可直接點擊進入工具) -->
+      <!-- 2. 四大核心計分指標卡 -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
         <!-- 指標卡 1：連續記帳天數 -->
         <div onclick="switchHubApp('budget')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-teal-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
@@ -247,7 +246,7 @@
               <span class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">🔥</span>
               <span id="kpiStreakStatus" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">記帳習慣</span>
             </div>
-            <p class="text-xs font-bold text-slate-400">連續記帳紀錄</p>
+            <p class="text-xs font-bold text-slate-400">全戶連續記帳紀錄</p>
             <div class="flex items-baseline gap-1.5 mt-1">
               <span id="kpiStreakDays" class="text-3xl font-black text-slate-800">0</span>
               <span class="text-sm font-bold text-slate-500">日</span>
@@ -319,47 +318,55 @@
             <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
-
       </div>
 
-      <!-- 3. 家庭本月財務與 NVC 互動雙欄看板 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- 左欄：家庭本月預算執行摘要 -->
-        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow flex flex-col justify-between space-y-4">
+      <!-- 3. 家庭本月預算進度條 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
+          <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">進入家計通查看明細 →</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
           <div>
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
-              <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">查看詳情 →</button>
-            </div>
-            <div class="grid grid-cols-3 gap-2.5 text-center bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-              <div>
-                <span class="block text-[11px] text-slate-400 font-bold">我的本月支出</span>
-                <span id="dashMyMonthSpent" class="text-base font-black text-slate-800">$0</span>
-              </div>
-              <div class="border-x border-slate-200">
-                <span class="block text-[11px] text-slate-400 font-bold">全家本月支出</span>
-                <span id="dashFamMonthSpent" class="text-base font-black text-teal-800">$0</span>
-              </div>
-              <div>
-                <span class="block text-[11px] text-slate-400 font-bold">本月剩餘預算</span>
-                <span id="dashFamRemaining" class="text-base font-black text-emerald-600">$25,000</span>
-              </div>
-            </div>
+            <span class="block text-[11px] text-slate-400 font-bold">我的本月支出</span>
+            <span id="dashMyMonthSpent" class="text-base font-black text-slate-800">$0</span>
           </div>
-
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-bold">
-              <span class="text-slate-500">月度總預算消耗比例</span>
-              <span id="dashBudgetPctText" class="text-teal-800">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-              <div id="dashBudgetBar" class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: 0%"></div>
-            </div>
+          <div class="border-x border-slate-200">
+            <span class="block text-[11px] text-slate-400 font-bold">全家本月支出</span>
+            <span id="dashFamMonthSpent" class="text-base font-black text-teal-800">$0</span>
+          </div>
+          <div>
+            <span class="block text-[11px] text-slate-400 font-bold">本月剩餘預算</span>
+            <span id="dashFamRemaining" class="text-base font-black text-emerald-600">$25,000</span>
           </div>
         </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-500">月度總預算消耗比例</span>
+            <span id="dashBudgetPctText" class="text-teal-800">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="dashBudgetBar" class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
 
-        <!-- 右欄：家庭 NVC 非暴力溝通互勉榜 -->
-        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-3">
+      <!-- 4. 家庭雙成績榜：連續記帳榜 vs NVC 溝通榜 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 左欄：家庭連續記帳成績榜 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-3 border border-teal-100">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-black text-slate-800">🔥 家庭連續記帳成績榜</h3>
+              <p class="text-[11px] text-slate-400">依成員個人連續記帳天數與本月入帳筆數排名</p>
+            </div>
+            <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">去記帳 →</button>
+          </div>
+          <div id="familyStreakLeaderboard" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 右欄：家庭 NVC 非暴力溝通成績榜 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-3 border border-amber-100">
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-base font-black text-slate-800">🏆 家庭 NVC 非暴力溝通成績榜</h3>
@@ -367,7 +374,7 @@
             </div>
             <button onclick="switchHubApp('nvc')" class="text-xs font-bold text-amber-700 hover:underline">去練習 →</button>
           </div>
-          <div id="familyNvcLeaderboard" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+          <div id="familyNvcLeaderboard" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
@@ -773,23 +780,22 @@
       });
     }
 
-    // ==================== 計算連續記帳天數 (Streak) ====================
-    function calculateBookkeepingStreak() {
-      if (!allExpenses || allExpenses.length === 0) return { streak: 0, loggedToday: false, monthCount: 0 };
+    // ==================== 計算連續記帳天數 (支援全戶或指定成員清單) ====================
+    function calculateBookkeepingStreak(expenseList = allExpenses) {
+      if (!expenseList || expenseList.length === 0) return { streak: 0, loggedToday: false, monthCount: 0 };
 
-      const uniqueDates = new Set(allExpenses.map(e => e.date).filter(Boolean));
+      const uniqueDates = new Set(expenseList.map(e => e.date).filter(Boolean));
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
       const todayStr = toISO(now);
       const thisMonthStr = todayStr.slice(0, 7);
-      const monthCount = allExpenses.filter(e => (e.date || '').startsWith(thisMonthStr)).length;
+      const monthCount = expenseList.filter(e => (e.date || '').startsWith(thisMonthStr)).length;
 
       const loggedToday = uniqueDates.has(todayStr);
       let cursor = new Date(now);
       if (!loggedToday) {
-        // 若今日尚未入帳，檢查昨日是否有記帳，保留連續紀錄機會
         cursor.setDate(cursor.getDate() - 1);
       }
 
@@ -822,7 +828,7 @@
       }
 
       // 1. 連續記帳指標
-      const { streak, loggedToday, monthCount } = calculateBookkeepingStreak();
+      const { streak, loggedToday, monthCount } = calculateBookkeepingStreak(allExpenses);
       document.getElementById('kpiStreakDays').textContent = streak;
       const streakStatusEl = document.getElementById('kpiStreakStatus');
       if (loggedToday) {
@@ -891,16 +897,14 @@
         document.getElementById('kpiNvcSub').textContent = "個人最高：-- 分（尚未練習）";
       }
 
-      // 5. 計算「家庭理財與溝通總指數 (滿分 100)」
-      // 記帳習慣 30分 + 退休評分 35分 + NVC 溝通 35分
+      // 5. 家庭理財與溝通總指數 (滿分 100)
       const streakPts = Math.min(30, streak * 5);
       const retirePts = (ret && typeof ret.totalScore === 'number') ? Math.round((ret.totalScore / 9) * 35) : 0;
       const nvcScoreVal = myStats?.lastScore ?? myStats?.bestScore ?? 0;
       const nvcPts = myStats?.totalPlays > 0 ? Math.round((Math.min(100, nvcScoreVal) / 100) * 35) : 0;
-      const masterTotal = streakPts + retirePts + nvcPts;
-      document.getElementById('overallMasterScore').textContent = masterTotal;
+      document.getElementById('overallMasterScore').textContent = streakPts + retirePts + nvcPts;
 
-      // 6. 更新本月家庭預算摘要條
+      // 6. 本月家庭預算摘要條
       const curMonth = new Date().toISOString().slice(0, 7);
       const monthAll = allExpenses.filter(e => (e.date || '').startsWith(curMonth));
       const monthMine = monthAll.filter(e => e.memberId === userProfile?.memberId || e.createdByUid === currentUser?.uid);
@@ -920,9 +924,47 @@
       barEl.style.width = `${pct}%`;
       barEl.className = `h-full rounded-full transition-all duration-500 ${rem >= 0 ? 'bg-teal-600' : 'bg-rose-500'}`;
 
-      // 7. 家庭 NVC 互勉榜
-      const board = familyData.nvcLeaderboard || {};
+      // 7A. 家庭連續記帳成績榜
       const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
+      const streakRanking = realMembers.map(m => {
+        const memberExps = allExpenses.filter(e =>
+          e.memberId === m.id || (m.linkedUid && e.createdByUid === m.linkedUid)
+        );
+        const stats = calculateBookkeepingStreak(memberExps);
+        return { member: m, ...stats };
+      }).sort((a, b) => (b.streak - a.streak) || (b.monthCount - a.monthCount));
+
+      const rankIcons = ['🥇', '🥈', '🥉'];
+      document.getElementById('familyStreakLeaderboard').innerHTML = streakRanking.map((item, idx) => {
+        const isMe = item.member.id === userProfile?.memberId;
+        const rankBadge = idx < 3 && item.streak > 0 ? rankIcons[idx] : `<span class="text-xs font-bold text-slate-400 w-5 text-center">${idx + 1}</span>`;
+        const statusTag = item.loggedToday
+          ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">今日已記</span>'
+          : (item.streak > 0 ? '<span class="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">今日待記</span>' : '');
+
+        return `
+          <div class="p-3 rounded-2xl border ${isMe ? 'bg-teal-50/70 border-teal-300' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base w-5 text-center">${rankBadge}</span>
+              <span class="text-xl">${item.member.emoji}</span>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <p class="text-xs font-black text-slate-800">${item.member.name} ${isMe ? '<span class="text-[10px] text-teal-700">(我)</span>' : ''}</p>
+                  ${statusTag}
+                </div>
+                <p class="text-[11px] text-slate-400">本月記帳 ${item.monthCount} 筆</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-black ${item.streak > 0 ? 'text-teal-700' : 'text-slate-300'}">${item.streak} 日</span>
+              <span class="block text-[10px] text-slate-400">連續紀錄</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 7B. 家庭 NVC 互勉榜
+      const board = familyData.nvcLeaderboard || {};
       document.getElementById('familyNvcLeaderboard').innerHTML = realMembers.map(m => {
         const rec = board[m.id];
         const isMe = m.id === userProfile?.memberId;
@@ -1201,7 +1243,6 @@
         await updateDoc(doc(db, "users", currentUser.uid), { retireSandboxParams: msg.payload });
         alert("✅ 你的個人退休模擬參數已獨立儲存（不影響中央家庭資料）。");
       } else if (msg.type === 'SYNC_RETIRE_SUMMARY' && msg.payload) {
-        // 自動同步最新退休規劃分數至個人檔案與主畫面儀錶版
         userProfile.retireSummary = msg.payload;
         await updateDoc(doc(db, "users", currentUser.uid), { retireSummary: msg.payload });
         updateDashboardUI();
@@ -1209,7 +1250,6 @@
         await updateDoc(doc(db, "families", familyData.id), { welfareOverride: msg.payload });
         alert("✅ 此份社會援助試算版本已儲存至家庭雲端（不影響中央家庭資料）。");
       } else if (msg.type === 'SYNC_WELFARE_SUMMARY' && msg.payload && familyData) {
-        // 自動同步最新可申請社會服務項數至家庭檔案與主畫面儀錶版
         await updateDoc(doc(db, "families", familyData.id), { welfareSummary: msg.payload });
       } else if (msg.type === 'SAVE_NVC_SCORE' && msg.payload) {
         await recordNvcPracticeScore(Number(msg.payload.score) || 0, msg.payload.note || '');
