@@ -53,7 +53,10 @@
         <p id="statTotalAmount" class="text-2xl font-black text-slate-800">$0</p>
       </div>
       <div class="bg-white rounded-2xl p-4 card-shadow">
-        <p class="text-xs text-slate-400 font-bold mb-1">家庭月度總預算</p>
+        <div class="flex items-center justify-between gap-1 mb-1">
+          <p class="text-xs text-slate-400 font-bold">家庭月度總預算</p>
+          <span id="budgetModeTag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表</span>
+        </div>
         <p id="statBudgetAmount" class="text-2xl font-black text-teal-700">$25,000</p>
       </div>
       <div class="bg-white rounded-2xl p-4 card-shadow">
@@ -232,7 +235,12 @@
       other: { name: "其他雜項", color: "#64748b" }
     };
 
-    const todayISO = new Date().toISOString().split('T')[0];
+    function getLocalISO(d = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    const todayISO = getLocalISO();
     document.getElementById('expDate').value = todayISO;
     document.getElementById('dailyDatePicker').value = todayISO;
     document.getElementById('budgetMonthFilter').value = todayISO.slice(0, 7);
@@ -285,9 +293,10 @@
     };
 
     function getScopedExpenses() {
-      if (viewScope === 'family') return allExpenses;
+      const expenseOnly = allExpenses.filter(e => e.type !== 'income');
+      if (viewScope === 'family') return expenseOnly;
       const myMemberId = userProfile?.memberId;
-      return allExpenses.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
+      return expenseOnly.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
     }
 
     function formatDisplayItem(exp) {
@@ -328,12 +337,21 @@
       const monthStr = document.getElementById('budgetMonthFilter').value;
       const scoped = getScopedExpenses();
       const monthScoped = scoped.filter(e => (e.date || '').startsWith(monthStr));
-      const monthAllFamily = allExpenses.filter(e => (e.date || '').startsWith(monthStr));
+      const monthAllFamily = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(monthStr));
 
       const scopedSum = monthScoped.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
       const familyTotalSum = monthAllFamily.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
       const budget = Number(familyData.monthlyBudget || 25000);
       const remaining = budget - familyTotalSum;
+
+      const modeTag = document.getElementById('budgetModeTag');
+      if (modeTag) {
+        const isManual = familyData.budgetMode === 'manual';
+        modeTag.textContent = isManual ? '✏️ 自行填寫' : '🔄 跟隨收支表';
+        modeTag.className = isManual
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700';
+      }
 
       document.getElementById('statTotalLabel').textContent = viewScope === 'personal' ? '本月個人總支出' : '本月家庭總支出';
       document.getElementById('statTotalAmount').textContent = `$${scopedSum.toLocaleString()}`;
@@ -381,7 +399,7 @@
 
     function renderWeeklyAnalysis(scoped) {
       const now = new Date();
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const sevenDaysAgo = getLocalISO(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000));
       const weekList = scoped.filter(e => e.date >= sevenDaysAgo);
       renderDualBreakdown(weekList, 'weeklyCategoryBreakdown', 'weeklyMemberBreakdown');
     }

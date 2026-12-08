@@ -124,7 +124,7 @@
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md transition">
-          建立家庭並前往填寫家庭個人資料 →
+          建立家庭並前往總體計分儀錶版 →
         </button>
       </form>
 
@@ -155,7 +155,7 @@
             </select>
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md">
-            確認綁定角色並進入系統
+            確認綁定角色並前往總體計分儀錶版 →
           </button>
         </div>
         <p id="joinErrorMsg" class="text-xs text-rose-600 hidden"></p>
@@ -214,7 +214,7 @@
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <span id="welcomeMemberBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-teal-500/25 border border-teal-400/30 text-teal-100">載入中...</span>
-              <span id="profileCompletenessBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-white/10 text-amber-200">中央家庭檔案</span>
+              <span id="profileCompletenessBadge" onclick="switchHubApp('profile')" class="cursor-pointer text-xs font-bold px-3 py-1 rounded-full bg-white/10 text-amber-200 hover:bg-white/20 transition">中央家庭檔案</span>
             </div>
             <h1 id="welcomeFamilyTitle" class="text-2xl sm:text-3xl font-black tracking-tight">家庭財務與溝通總覽儀錶版</h1>
             <p class="text-xs text-teal-100/80">
@@ -235,6 +235,22 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- 1.5 未填寫個人家庭資料提示橫幅 -->
+      <div id="profileReminderBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 sm:p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">📝</span>
+          <div>
+            <p class="text-sm font-black text-amber-950">尚未完成個人與家庭資料設定</p>
+            <p class="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+              請先前往「家庭資料中心」填寫成員年齡、入息、資產及家庭預算，系統才能為您精準計算退休規劃、社會援助資格及家庭整體分數。
+            </p>
+          </div>
+        </div>
+        <button onclick="switchHubApp('profile')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-sm shrink-0 transition">
+          前往輸入個人家庭資料 →
+        </button>
       </div>
 
       <!-- 2. 四大核心計分指標卡 -->
@@ -323,7 +339,10 @@
       <!-- 3. 家庭本月預算進度條 -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
+            <span id="dashBudgetModeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表調整</span>
+          </div>
           <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">進入家計通查看明細 →</button>
         </div>
         <div class="grid grid-cols-3 gap-2.5 text-center bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
@@ -404,10 +423,18 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">家庭每月總開支預算 (HK$)</label>
-            <input type="number" id="profMonthlyBudget" min="0" step="500" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
-            <span class="text-[11px] text-slate-400">同步至家計通月度預算基準</span>
+          <div class="sm:col-span-1">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+              <label class="block text-xs font-bold text-slate-700">家庭每月總開支預算 (HK$)</label>
+              <span id="budgetModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表</span>
+            </div>
+            <div class="flex gap-1.5 items-center">
+              <input type="number" id="profMonthlyBudget" min="0" step="100" oninput="handleManualBudgetInput()" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
+              <button type="button" id="btnToggleBudgetMode" onclick="toggleProfileBudgetMode()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0">
+                ✏️ 自行填寫
+              </button>
+            </div>
+            <p id="budgetAutoHint" class="text-[11px] text-teal-700 mt-1.5 leading-snug">將依據收支表的每月收支數據自動調整，或按按鈕改為自行填寫</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">全戶每月實際租金 (HK$)</label>
@@ -497,6 +524,30 @@
       </div>
       <iframe id="frame-nvc" src="https://nvcchat.vercel.app/" class="w-full flex-1 border-0 block" title="NVC Chat"></iframe>
     </section>
+
+    <!-- ==================== 首次未填寫個人家庭資料提示彈窗 ==================== -->
+    <div id="profilePromptModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-6 sm:p-7 card-shadow space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shrink-0">📋</div>
+          <div>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">建議完成設定</span>
+            <h3 class="text-lg font-black text-slate-800 mt-0.5">尚未填寫個人與家庭資料</h3>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          您已進入總體計分儀錶版！系統偵測到您尚未輸入個人及家庭基準資料（如成員年齡、收入、資產與家庭預算設定）。完成填寫後，儀錶版分數與各理財工具將更貼合您的實際情況。
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button type="button" onclick="goToProfileFromPrompt()" class="flex-1 py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs shadow-md transition">
+            前往輸入個人家庭資料 →
+          </button>
+          <button type="button" onclick="closeProfilePromptModal()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            先查看儀錶版
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== FIREBASE 中央資料總管腳本 ==================== -->
@@ -534,6 +585,8 @@
     let unsubscribeExpenses = null;
     let draftMembers = [];
     let presetMembers = [];
+    let draftBudgetMode = 'auto';
+    let hasPromptedProfileThisSession = false;
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
@@ -565,12 +618,16 @@
       });
     }
 
-    function cleanupListeners() {
-      if (unsubscribeFamily) unsubscribeFamily();
-      if (unsubscribeExpenses) unsubscribeExpenses();
+    function cleanupListeners(resetUserProfile = true) {
+      if (unsubscribeFamily) { unsubscribeFamily(); unsubscribeFamily = null; }
+      if (unsubscribeExpenses) { unsubscribeExpenses(); unsubscribeExpenses = null; }
       allExpenses = [];
       familyData = null;
-      userProfile = null;
+      if (resetUserProfile) userProfile = null;
+      draftBudgetMode = 'auto';
+      hasPromptedProfileThisSession = false;
+      const modal = document.getElementById('profilePromptModal');
+      if (modal) modal.classList.add('hidden');
     }
 
     // ==================== 登入與註冊 ====================
@@ -670,6 +727,7 @@
 
       const famRef = await addDoc(collection(db, "families"), {
         name: famName, inviteCode, monthlyBudget: 25000,
+        budgetMode: 'auto', manualMonthlyBudget: 25000,
         housing: { monthlyRent: 0, ownerProperty: 0 },
         profileCompleted: false, memberUids: [currentUser.uid],
         members: membersArr, nvcLeaderboard: {}, createdAt: serverTimestamp()
@@ -677,7 +735,7 @@
 
       userProfile = { familyId: famRef.id, memberId: myMemberId };
       await setDoc(doc(db, "users", currentUser.uid), userProfile);
-      startFamilyRealtimeSync(famRef.id, true);
+      startFamilyRealtimeSync(famRef.id);
     });
 
     let foundJoinFamily = null;
@@ -735,9 +793,16 @@
         const customName = document.getElementById('joinerCustomName').value.trim() || "家人";
         const customEmoji = document.getElementById('joinerCustomEmoji').value;
         targetMemberId = "m_" + currentUser.uid.slice(0, 6);
-        updatedMembers.push(createDefaultMemberObj(targetMemberId, customName, customEmoji, currentUser.uid));
+        const newMember = createDefaultMemberObj(targetMemberId, customName, customEmoji, currentUser.uid);
+        newMember.needsProfileSetup = true;
+        updatedMembers.push(newMember);
       } else {
-        updatedMembers = updatedMembers.map(m => m.id === selVal ? { ...m, linkedUid: currentUser.uid } : m);
+        updatedMembers = updatedMembers.map(m => {
+          if (m.id !== selVal) return m;
+          const hasFinancialInfo = (Number(m.monthlyIncome) || 0) > 0 || (Number(m.liquidAssets) || 0) > 0 || (Number(m.investAssets) || 0) > 0 || (Number(m.mpfAssets) || 0) > 0;
+          const needsSetup = m.role !== 'child' && !hasFinancialInfo;
+          return { ...m, linkedUid: currentUser.uid, ...(needsSetup ? { needsProfileSetup: true } : {}) };
+        });
       }
 
       await updateDoc(doc(db, "families", foundJoinFamily.id), {
@@ -747,27 +812,123 @@
 
       userProfile = { familyId: foundJoinFamily.id, memberId: targetMemberId };
       await setDoc(doc(db, "users", currentUser.uid), userProfile);
-      startFamilyRealtimeSync(foundJoinFamily.id, false);
+      startFamilyRealtimeSync(foundJoinFamily.id);
     });
 
     // ==================== 中央資料庫即時同步與分發 ====================
-    function startFamilyRealtimeSync(familyId, openProfileFirst = false) {
-      cleanupListeners();
+    function getLocalMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function isProfileSetupNeeded() {
+      if (!familyData) return false;
+      const me = familyData.members.find(m => m.id === userProfile?.memberId);
+      return !familyData.profileCompleted || Boolean(me?.needsProfileSetup);
+    }
+
+    function maybePromptProfileSetup() {
+      if (hasPromptedProfileThisSession) return;
+      if (isProfileSetupNeeded()) {
+        hasPromptedProfileThisSession = true;
+        document.getElementById('profilePromptModal').classList.remove('hidden');
+      }
+    }
+
+    window.closeProfilePromptModal = () => {
+      document.getElementById('profilePromptModal').classList.add('hidden');
+    };
+
+    window.goToProfileFromPrompt = () => {
+      document.getElementById('profilePromptModal').classList.add('hidden');
+      window.switchHubApp('profile');
+    };
+
+    function getFamilyLedgerBudgetStats() {
+      const expenseItems = (allExpenses || []).filter(e => e.type !== 'income');
+      const curMonth = getLocalMonthStr();
+      const totalMemberIncome = (draftMembers.length ? draftMembers : (familyData?.members || []))
+        .filter(m => m.id !== 'family_shared')
+        .reduce((s, m) => s + Number(m.monthlyIncome || 0), 0);
+
+      if (expenseItems.length === 0) {
+        return {
+          hasData: false,
+          monthCount: 0,
+          totalExpense: 0,
+          avgMonthly: null,
+          currentMonthSum: 0,
+          totalMemberIncome
+        };
+      }
+
+      const monthsSet = new Set(expenseItems.map(e => (e.date || '').slice(0, 7)).filter(Boolean));
+      const monthCount = Math.max(1, monthsSet.size);
+      const totalExpense = expenseItems.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const avgMonthly = Math.round(totalExpense / monthCount);
+      const currentMonthSum = expenseItems
+        .filter(e => (e.date || '').startsWith(curMonth))
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      return {
+        hasData: true,
+        monthCount,
+        totalExpense,
+        avgMonthly,
+        currentMonthSum,
+        totalMemberIncome
+      };
+    }
+
+    function getEffectiveMonthlyBudget() {
+      if (!familyData) return 25000;
+      const mode = familyData.budgetMode === 'manual' ? 'manual' : 'auto';
+      if (mode === 'manual') {
+        return Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000);
+      }
+      const stats = getFamilyLedgerBudgetStats();
+      if (stats.hasData && stats.avgMonthly > 0) {
+        return stats.avgMonthly;
+      }
+      return Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000);
+    }
+
+    async function syncAutoBudgetToFirestoreIfNeeded() {
+      if (!familyData || familyData.budgetMode === 'manual') return;
+      const stats = getFamilyLedgerBudgetStats();
+      if (stats.hasData && stats.avgMonthly > 0 && Number(familyData.monthlyBudget) !== stats.avgMonthly) {
+        try {
+          await updateDoc(doc(db, "families", familyData.id), { monthlyBudget: stats.avgMonthly });
+        } catch (err) {
+          console.warn("同步自動預算至雲端失敗:", err);
+        }
+      }
+    }
+
+    function startFamilyRealtimeSync(familyId) {
+      cleanupListeners(false);
       let initialRouted = false;
 
       unsubscribeFamily = onSnapshot(doc(db, "families", familyId), (docSnap) => {
-        if (!docSnap.exists()) return;
+        if (!docSnap.exists()) {
+          showScreen('onboardingView');
+          return;
+        }
         familyData = { id: docSnap.id, ...docSnap.data() };
         updateDashboardUI();
-        renderCentralProfileEditor();
+        const isEditingProfile = !document.getElementById('view-profile').classList.contains('hidden');
+        if (!isEditingProfile) {
+          renderCentralProfileEditor();
+        } else {
+          refreshProfileBudgetDisplay();
+        }
         broadcastToAllModules();
         showScreen('mainApp');
 
         if (!initialRouted) {
           initialRouted = true;
-          if (openProfileFirst || !familyData.profileCompleted) {
-            window.switchHubApp('profile');
-          }
+          window.switchHubApp('home');
+          maybePromptProfileSetup();
         }
       });
 
@@ -775,8 +936,10 @@
       unsubscribeExpenses = onSnapshot(expQ, (snap) => {
         allExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         updateDashboardUI();
+        refreshProfileBudgetDisplay();
         broadcastToBudgetModule();
         broadcastToRetireModule();
+        syncAutoBudgetToFirestoreIfNeeded();
       });
     }
 
@@ -818,13 +981,17 @@
       document.getElementById('headerInviteCode').textContent = familyData.inviteCode;
       document.getElementById('homeInviteCode').textContent = familyData.inviteCode;
 
+      const needsSetup = isProfileSetupNeeded();
       const compBadge = document.getElementById('profileCompletenessBadge');
-      if (familyData.profileCompleted) {
+      const reminderBanner = document.getElementById('profileReminderBanner');
+      if (!needsSetup) {
         compBadge.textContent = "✅ 中央基準檔案已就緒";
         compBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200";
+        reminderBanner.classList.add('hidden');
       } else {
         compBadge.textContent = "⚠️ 建議先填寫家庭基準資料";
         compBadge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200";
+        reminderBanner.classList.remove('hidden');
       }
 
       // 1. 連續記帳指標
@@ -905,12 +1072,20 @@
       document.getElementById('overallMasterScore').textContent = streakPts + retirePts + nvcPts;
 
       // 6. 本月家庭預算摘要條
-      const curMonth = new Date().toISOString().slice(0, 7);
-      const monthAll = allExpenses.filter(e => (e.date || '').startsWith(curMonth));
+      const curMonth = getLocalMonthStr();
+      const monthAll = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(curMonth));
       const monthMine = monthAll.filter(e => e.memberId === userProfile?.memberId || e.createdByUid === currentUser?.uid);
       const mySum = monthMine.reduce((s, e) => s + Number(e.amount || 0), 0);
       const famSum = monthAll.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const budget = Number(familyData.monthlyBudget || 25000);
+      const budget = getEffectiveMonthlyBudget();
+      const isManualMode = familyData.budgetMode === 'manual';
+      const dashBadge = document.getElementById('dashBudgetModeBadge');
+      if (dashBadge) {
+        dashBadge.textContent = isManualMode ? '✏️ 自行填寫預算' : '🔄 跟隨收支表調整';
+        dashBadge.className = isManualMode
+          ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700'
+          : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700';
+      }
       const rem = budget - famSum;
       const pct = budget > 0 ? Math.min(100, Math.round((famSum / budget) * 100)) : 0;
 
@@ -1002,18 +1177,24 @@
       if (!familyData || !userProfile) return null;
       const me = familyData.members.find(m => m.id === userProfile.memberId) || {};
       const housing = familyData.housing || {};
+      const isManualBudget = familyData.budgetMode === 'manual';
       const avgMonthlyExp = getRecentMonthlyExpenseEstimate();
+      const effectiveBudget = getEffectiveMonthlyBudget();
+      const currentExpense = isManualBudget ? effectiveBudget : (avgMonthlyExp || effectiveBudget);
+      const sourceInfo = isManualBudget
+        ? `已同步個人基準檔案（採用自訂家庭預算 $${effectiveBudget.toLocaleString()}）`
+        : (avgMonthlyExp ? `已同步個人基準檔案 ＋ 家計通月均開支 ($${avgMonthlyExp.toLocaleString()})` : `已同步個人基準檔案`);
 
       return {
         currentAge: me.age || 42,
         maritalStatus: me.marital === 'married' ? 'couple' : 'single',
         hasProperty: (housing.ownerProperty || 0) > 0 ? 'yes' : 'no',
         monthlyIncome: me.monthlyIncome || 36000,
-        currentExpense: avgMonthlyExp || Number(familyData.monthlyBudget) || 25000,
+        currentExpense,
         currentCash: me.liquidAssets || 0,
         currentInvest: me.investAssets || 0,
         currentMpf: me.mpfAssets || 0,
-        _sourceInfo: avgMonthlyExp ? `已同步個人基準檔案 ＋ 家計通月均開支 ($${avgMonthlyExp.toLocaleString()})` : `已同步個人基準檔案`
+        _sourceInfo: sourceInfo
       };
     }
 
@@ -1050,9 +1231,14 @@
     function broadcastToBudgetModule() {
       const frame = document.getElementById('frame-budget');
       if (frame && frame.contentWindow && familyData && userProfile) {
+        const syncedFamilyData = {
+          ...familyData,
+          monthlyBudget: getEffectiveMonthlyBudget(),
+          budgetMode: familyData.budgetMode === 'manual' ? 'manual' : 'auto'
+        };
         frame.contentWindow.postMessage({
           type: 'SYNC_BUDGET_DATA',
-          payload: { currentUid: currentUser.uid, userProfile, familyData, expenses: allExpenses }
+          payload: { currentUid: currentUser.uid, userProfile, familyData: syncedFamilyData, expenses: allExpenses }
         }, '*');
       }
     }
@@ -1085,13 +1271,96 @@
     };
 
     // ==================== 家庭與個人基準資料中心 ====================
+    function updateBudgetControlStyles() {
+      const inputEl = document.getElementById('profMonthlyBudget');
+      const badgeEl = document.getElementById('budgetModeBadge');
+      const btnEl = document.getElementById('btnToggleBudgetMode');
+      const hintEl = document.getElementById('budgetAutoHint');
+      if (!inputEl || !badgeEl || !btnEl || !hintEl) return;
+
+      const stats = getFamilyLedgerBudgetStats();
+      const incomeHint = stats.totalMemberIncome > 0
+        ? `（全戶登記月入總計 $${stats.totalMemberIncome.toLocaleString()}）`
+        : '';
+
+      if (draftBudgetMode === 'auto') {
+        badgeEl.textContent = '🔄 跟隨收支表';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700';
+        btnEl.textContent = '✏️ 自行填寫';
+        btnEl.className = 'px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0';
+        inputEl.className = 'min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600';
+
+        if (stats.hasData) {
+          hintEl.textContent = `📊 已依收支表 ${stats.monthCount} 個月數據自動調整（月均支出 $${stats.avgMonthly.toLocaleString()}，本月暫計 $${stats.currentMonthSum.toLocaleString()}）${incomeHint}；可直接修改或按「自行填寫」手動設定。`;
+          hintEl.className = 'text-[11px] text-teal-700 mt-1.5 leading-snug';
+        } else {
+          const fallback = Number(familyData?.manualMonthlyBudget ?? familyData?.monthlyBudget ?? 25000);
+          hintEl.textContent = `📊 收支表暫無記帳數據，先以預設基準 $${fallback.toLocaleString()} 顯示${incomeHint}；開始記帳後將自動依每月數據調整。`;
+          hintEl.className = 'text-[11px] text-slate-500 mt-1.5 leading-snug';
+        }
+      } else {
+        badgeEl.textContent = '✏️ 自行填寫中';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        btnEl.textContent = '🔄 跟隨收支表';
+        btnEl.className = 'px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold whitespace-nowrap transition shrink-0';
+        inputEl.className = 'min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-amber-500';
+
+        if (stats.hasData) {
+          hintEl.textContent = `✏️ 目前採用自行填寫數值（收支表月均支出為 $${stats.avgMonthly.toLocaleString()}）${incomeHint}；按右方按鈕可恢復跟隨收支表。`;
+        } else {
+          hintEl.textContent = `✏️ 目前採用自行填寫數值（不跟隨收支表自動調整）${incomeHint}。`;
+        }
+        hintEl.className = 'text-[11px] text-amber-700 mt-1.5 leading-snug';
+      }
+    }
+
+    function refreshProfileBudgetDisplay() {
+      if (!familyData) return;
+      const inputEl = document.getElementById('profMonthlyBudget');
+      if (!inputEl) return;
+
+      if (draftBudgetMode === 'auto') {
+        const stats = getFamilyLedgerBudgetStats();
+        const val = (stats.hasData && stats.avgMonthly > 0)
+          ? stats.avgMonthly
+          : Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000);
+        inputEl.value = val;
+      }
+      updateBudgetControlStyles();
+    }
+
+    window.toggleProfileBudgetMode = () => {
+      if (!familyData) return;
+      if (draftBudgetMode === 'auto') {
+        draftBudgetMode = 'manual';
+        updateBudgetControlStyles();
+        const inputEl = document.getElementById('profMonthlyBudget');
+        inputEl.focus();
+        inputEl.select();
+      } else {
+        draftBudgetMode = 'auto';
+        refreshProfileBudgetDisplay();
+      }
+    };
+
+    window.handleManualBudgetInput = () => {
+      if (draftBudgetMode === 'auto') {
+        draftBudgetMode = 'manual';
+      }
+      updateBudgetControlStyles();
+    };
+
     function renderCentralProfileEditor() {
       if (!familyData) return;
       document.getElementById('profileInviteCode').textContent = familyData.inviteCode;
-      document.getElementById('profMonthlyBudget').value = familyData.monthlyBudget || 25000;
+      draftBudgetMode = familyData.budgetMode === 'manual' ? 'manual' : 'auto';
       document.getElementById('profMonthlyRent').value = familyData.housing?.monthlyRent || 0;
       document.getElementById('profOwnerProperty').value = familyData.housing?.ownerProperty || 0;
       draftMembers = JSON.parse(JSON.stringify(familyData.members.filter(m => m.id !== 'family_shared')));
+      if (draftBudgetMode === 'manual') {
+        document.getElementById('profMonthlyBudget').value = Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000);
+      }
+      refreshProfileBudgetDisplay();
       drawCentralMembersHTML();
     }
 
@@ -1183,7 +1452,10 @@
       }).join('');
     }
 
-    window.updateDraftMember = (idx, field, val) => { draftMembers[idx][field] = val; };
+    window.updateDraftMember = (idx, field, val) => {
+      draftMembers[idx][field] = val;
+      if (field === 'monthlyIncome') updateBudgetControlStyles();
+    };
     window.removeDraftMember = (idx) => {
       if (confirm("確定移除此成員角色？")) { draftMembers.splice(idx, 1); drawCentralMembersHTML(); }
     };
@@ -1201,15 +1473,51 @@
       btn.textContent = "同步儲存中...";
       try {
         const sharedObj = familyData.members.find(m => m.id === 'family_shared') || { id: "family_shared", name: "全家共用", emoji: "🏠", linkedUid: null };
+        const cleanedMembers = draftMembers.map(m => {
+          const copy = { ...m };
+          delete copy.needsProfileSetup;
+          return copy;
+        });
+
+        const inputBudget = Number(document.getElementById('profMonthlyBudget').value);
+        const stats = getFamilyLedgerBudgetStats();
+        let savedMonthlyBudget;
+        let savedManualBudget = Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000);
+
+        if (draftBudgetMode === 'manual') {
+          savedManualBudget = inputBudget > 0 ? inputBudget : 25000;
+          savedMonthlyBudget = savedManualBudget;
+        } else {
+          savedMonthlyBudget = (stats.hasData && stats.avgMonthly > 0)
+            ? stats.avgMonthly
+            : (inputBudget > 0 ? inputBudget : savedManualBudget);
+        }
+
         await updateDoc(doc(db, "families", familyData.id), {
-          members: [sharedObj, ...draftMembers],
-          monthlyBudget: Number(document.getElementById('profMonthlyBudget').value) || 25000,
+          members: [sharedObj, ...cleanedMembers],
+          budgetMode: draftBudgetMode,
+          manualMonthlyBudget: savedManualBudget,
+          monthlyBudget: savedMonthlyBudget,
           housing: {
             monthlyRent: Number(document.getElementById('profMonthlyRent').value) || 0,
             ownerProperty: Number(document.getElementById('profOwnerProperty').value) || 0
           },
           profileCompleted: true
         });
+        document.getElementById('profilePromptModal').classList.add('hidden');
+        familyData = {
+          ...familyData,
+          members: [sharedObj, ...cleanedMembers],
+          budgetMode: draftBudgetMode,
+          manualMonthlyBudget: savedManualBudget,
+          monthlyBudget: savedMonthlyBudget,
+          housing: {
+            monthlyRent: Number(document.getElementById('profMonthlyRent').value) || 0,
+            ownerProperty: Number(document.getElementById('profOwnerProperty').value) || 0
+          },
+          profileCompleted: true
+        };
+        renderCentralProfileEditor();
         alert("✅ 家庭與個人基準資料已儲存，並已同步更新至所有理財與福利工具！");
       } finally {
         btn.disabled = false;
