@@ -92,15 +92,9 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- 左：開支調整（支援大項 / 細項切換） -->
         <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h3 class="text-base font-black text-slate-800">🧾 開支調整（一律 ±10%）</h3>
-              <p class="text-xs text-slate-500">可切換按「開支大類」或「記帳細項」加減，數據即時互通</p>
-            </div>
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
-              <button type="button" id="modeCatBtn" onclick="setExpenseViewMode('category')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition bg-teal-700 text-white shadow-xs">📂 依大項</button>
-              <button type="button" id="modeItemBtn" onclick="setExpenseViewMode('item')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black transition text-slate-600 hover:text-slate-900">🧾 依細項</button>
-            </div>
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-base font-black text-slate-800">🧾 開支調整（一律 ±10%）</h3>
+            <p class="text-xs text-slate-500">依開支大類顯示，可於個別大項內點擊「展開細項」逐筆微調或省去</p>
           </div>
 
           <!-- 固定項目：租金與年稅折算 -->
@@ -284,7 +278,7 @@
     let memCompareChart = null;
 
     let activeTab = 'adjust';
-    let expenseViewMode = 'category'; // 'category' | 'item'
+    let expandedCategories = new Set();
 
     // 會議模擬狀態
     let baseRent = 0;
@@ -342,17 +336,9 @@
       if (tab === 'breakdown') renderBreakdownTab();
     };
 
-    window.setExpenseViewMode = function(mode) {
-      expenseViewMode = mode;
-      const catBtn = document.getElementById('modeCatBtn');
-      const itemBtn = document.getElementById('modeItemBtn');
-      if (mode === 'category') {
-        catBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition bg-teal-700 text-white shadow-xs';
-        itemBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition text-slate-600 hover:text-slate-900';
-      } else {
-        itemBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition bg-teal-700 text-white shadow-xs';
-        catBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-black transition text-slate-600 hover:text-slate-900';
-      }
+    window.toggleCategoryExpand = function(cid) {
+      if (expandedCategories.has(cid)) expandedCategories.delete(cid);
+      else expandedCategories.add(cid);
       renderExpenseList();
     };
 
@@ -503,6 +489,12 @@
       const it = expenseItemsState[idx];
       it.enabled = true;
       it.adjustedAmount = Math.max(0, Number(val) || 0);
+      const catEl = document.getElementById(`catInput-${it.categoryId}`);
+      if (catEl) {
+        catEl.value = expenseItemsState
+          .filter(x => x.categoryId === it.categoryId)
+          .reduce((s, x) => s + (x.enabled ? x.adjustedAmount : 0), 0);
+      }
       updateLiveTotals();
     };
 
@@ -586,70 +578,80 @@
         return;
       }
 
-      if (expenseViewMode === 'category') {
-        const catMap = {};
-        expenseItemsState.forEach(it => {
-          if (!catMap[it.categoryId]) catMap[it.categoryId] = { orig: 0, adj: 0, count: 0 };
-          catMap[it.categoryId].orig += it.origAmount;
-          catMap[it.categoryId].adj += it.enabled ? it.adjustedAmount : 0;
-          catMap[it.categoryId].count++;
-        });
-        expListEl.innerHTML = Object.entries(catMap).sort((a, b) => b[1].orig - a[1].orig).map(([cid, data]) => {
-          const cat = CATEGORIES[cid] || { name: cid, color: '#64748b' };
-          const diff = data.adj - data.orig;
-          const diffBadge = diff === 0 ? '' : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${diff < 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span>`;
-          return `
-            <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-                  <div>
-                    <p class="text-xs font-black text-slate-800">${cat.name} <span class="text-[10px] font-normal text-slate-400">(${data.count} 筆細項)</span></p>
-                    <p class="text-[11px] text-slate-400">原大類合計：$${data.orig.toLocaleString()}</p>
+      const catMap = {};
+      expenseItemsState.forEach((it, idx) => {
+        if (!catMap[it.categoryId]) catMap[it.categoryId] = { orig: 0, adj: 0, items: [] };
+        catMap[it.categoryId].orig += it.origAmount;
+        catMap[it.categoryId].adj += it.enabled ? it.adjustedAmount : 0;
+        catMap[it.categoryId].items.push({ it, idx });
+      });
+
+      expListEl.innerHTML = Object.entries(catMap).sort((a, b) => b[1].orig - a[1].orig).map(([cid, data]) => {
+        const cat = CATEGORIES[cid] || { name: cid, color: '#64748b' };
+        const diff = data.adj - data.orig;
+        const diffBadge = diff === 0 ? '' : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${diff < 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span>`;
+        const isExpanded = expandedCategories.has(cid);
+
+        const subItemsHtml = !isExpanded ? '' : `
+          <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 space-y-2 pl-2">
+            ${data.items.map(({ it, idx }) => {
+              const eff = it.enabled ? it.adjustedAmount : 0;
+              const iDiff = eff - it.origAmount;
+              const iDiffBadge = iDiff === 0 ? '' : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${iDiff < 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${iDiff > 0 ? '+' : ''}${iDiff.toLocaleString()}</span>`;
+              return `
+                <div class="p-2.5 rounded-xl border ${it.enabled ? 'border-slate-200 bg-white' : 'border-emerald-200 bg-emerald-50/40'} space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <input type="checkbox" ${it.enabled ? 'checked' : ''} onchange="toggleExpenseItem(${idx})" class="w-3.5 h-3.5 rounded text-teal-600 cursor-pointer shrink-0" title="取消勾選代表省去此項" />
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold ${it.enabled ? 'text-slate-800' : 'line-through text-slate-400'} truncate">${it.itemName}</p>
+                        <p class="text-[10px] text-slate-400">${it.memberLabel} · 原 $${it.origAmount.toLocaleString()}</p>
+                      </div>
+                    </div>
+                    ${iDiffBadge}
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-1">
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="scaleExpenseItemPct(${idx}, -0.1)" class="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">-10%</button>
+                      <button type="button" onclick="scaleExpenseItemPct(${idx}, 0.1)" class="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">+10%</button>
+                      <button type="button" onclick="toggleExpenseItem(${idx})" class="px-2 py-0.5 rounded-md ${it.enabled ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-600 text-white border-emerald-600'} border text-[10px] font-bold">${it.enabled ? '省去' : '已省去 ✓'}</button>
+                    </div>
+                    <input type="number" min="0" step="10" value="${eff}" oninput="setExpenseItemAmount(${idx}, this.value)" class="w-20 px-2 py-0.5 rounded-md border border-slate-300 text-xs font-black text-right bg-white" />
                   </div>
                 </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        return `
+          <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                <div>
+                  <p class="text-xs font-black text-slate-800">${cat.name}</p>
+                  <p class="text-[11px] text-slate-400">原大類合計：$${data.orig.toLocaleString()}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
                 ${diffBadge}
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="scaleCategoryPct('${cid}', -0.1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-10%</button>
-                  <button type="button" onclick="scaleCategoryPct('${cid}', 0.1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+10%</button>
-                </div>
-                <input type="number" min="0" step="10" value="${data.adj}" oninput="setCategoryAmount('${cid}', this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
+                <button type="button" onclick="toggleCategoryExpand('${cid}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-bold text-teal-800 transition">
+                  ${isExpanded ? `🔼 收起細項` : `🔽 展開細項 (${data.items.length})`}
+                </button>
               </div>
             </div>
-          `;
-        }).join('');
-      } else {
-        expListEl.innerHTML = expenseItemsState.map((it, idx) => {
-          const cat = CATEGORIES[it.categoryId] || { name: '其他', color: '#64748b' };
-          const eff = it.enabled ? it.adjustedAmount : 0;
-          const diff = eff - it.origAmount;
-          const diffBadge = diff === 0 ? '' : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${diff < 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span>`;
-          return `
-            <div class="p-3 rounded-2xl border ${it.enabled ? 'border-slate-200 bg-slate-50/60' : 'border-emerald-200 bg-emerald-50/40'} space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <input type="checkbox" ${it.enabled ? 'checked' : ''} onchange="toggleExpenseItem(${idx})" class="w-4 h-4 rounded text-teal-600 cursor-pointer shrink-0" title="取消勾選代表省去此項" />
-                  <div class="min-w-0">
-                    <p class="text-xs font-black ${it.enabled ? 'text-slate-800' : 'line-through text-slate-400'} truncate">${it.itemName}</p>
-                    <p class="text-[11px] text-slate-400">${it.memberLabel} · ${cat.name} · 原 $${it.origAmount.toLocaleString()}</p>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">${diffBadge}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="scaleCategoryPct('${cid}', -0.1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-10%</button>
+                <button type="button" onclick="scaleCategoryPct('${cid}', 0.1)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+10%</button>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="scaleExpenseItemPct(${idx}, -0.1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-10%</button>
-                  <button type="button" onclick="scaleExpenseItemPct(${idx}, 0.1)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+10%</button>
-                  <button type="button" onclick="toggleExpenseItem(${idx})" class="px-2 py-1 rounded-lg ${it.enabled ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-600 text-white border-emerald-600'} border text-[11px] font-bold">${it.enabled ? '省去此項' : '已省去 ✓'}</button>
-                </div>
-                <input type="number" min="0" step="10" value="${eff}" oninput="setExpenseItemAmount(${idx}, this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
-              </div>
+              <input type="number" id="catInput-${cid}" min="0" step="10" value="${data.adj}" oninput="setCategoryAmount('${cid}', this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
             </div>
-          `;
-        }).join('');
-      }
+            ${subItemsHtml}
+          </div>
+        `;
+      }).join('');
     }
 
     function renderAllMeetingUI() {
