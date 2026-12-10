@@ -252,10 +252,10 @@
             </div>
           </div>
 
-          <!-- 右：家庭每月開支（租金 + 稅 + 日常開支） -->
+          <!-- 右：家庭每月開支（租金 + 稅 + 保費 + 日常開支） -->
           <div class="p-4 rounded-2xl bg-teal-50/40 border border-teal-200/80 space-y-2 text-xs">
             <div class="flex items-center justify-between font-black text-teal-950 pb-1.5 border-b border-teal-200/70">
-              <span>🧾 家庭每月總開支（三部分）</span>
+              <span>🧾 家庭每月總開支（固定＋日常）</span>
               <span id="msTotalExpense" class="text-base">$0</span>
             </div>
             <div class="flex items-center justify-between text-slate-700">
@@ -271,6 +271,13 @@
                 <span id="msTaxSourceTag" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">年稅 ÷ 12</span>
               </span>
               <span id="msTaxAmount" class="font-bold">$0</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-700">
+              <span class="flex items-center gap-1.5">
+                <span>🛡️ 每月保費開支</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">資料中心設定</span>
+              </span>
+              <span id="msInsAmount" class="font-bold">$0</span>
             </div>
             <div class="flex items-center justify-between text-slate-700">
               <span class="flex items-center gap-1.5">
@@ -456,9 +463,10 @@
       const profileRent = Number(familyData.monthlyRent ?? familyData.housing?.monthlyRent ?? 0);
       const profileAnnualTax = familyData.annualTax !== undefined ? Number(familyData.annualTax || 0) : Number(familyData.monthlyTax || 0) * 12;
       const profileTax = familyData.annualTax !== undefined ? Math.round(profileAnnualTax / 12) : Number(familyData.monthlyTax || 0);
+      const profileIns = Number(familyData.monthlyInsurance || 0);
 
       const effectiveMonthRent = monthRentLogged > 0 ? monthRentLogged : profileRent;
-      const familyTotalWithFixed = effectiveMonthRent + profileTax + monthDailyLogged;
+      const familyTotalWithFixed = effectiveMonthRent + profileTax + profileIns + monthDailyLogged;
       const scopedSum = monthScoped.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
 
       const memberIncome = Number(familyData.memberMonthlyIncome ?? (familyData.members || []).filter(m => m.id !== 'family_shared').reduce((s, m) => s + Number(m.monthlyIncome || 0), 0));
@@ -472,11 +480,11 @@
       if (viewScope === 'family') {
         document.getElementById('statTotalLabel').textContent = '本月家庭總開支';
         document.getElementById('statTotalAmount').textContent = `$${familyTotalWithFixed.toLocaleString()}`;
-        document.getElementById('statTotalSub').textContent = `租金 $${effectiveMonthRent.toLocaleString()} · 稅 $${profileTax.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}`;
+        document.getElementById('statTotalSub').textContent = `租金 $${effectiveMonthRent.toLocaleString()} · 稅 $${profileTax.toLocaleString()} · 保費 $${profileIns.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}`;
       } else {
         document.getElementById('statTotalLabel').textContent = '本月個人經手開支';
         document.getElementById('statTotalAmount').textContent = `$${scopedSum.toLocaleString()}`;
-        document.getElementById('statTotalSub').textContent = `全戶總開支（含租及稅）：$${familyTotalWithFixed.toLocaleString()}`;
+        document.getElementById('statTotalSub').textContent = `全戶總開支（含租/稅/保費）：$${familyTotalWithFixed.toLocaleString()}`;
       }
 
       const remEl = document.getElementById('statRemainingAmount');
@@ -503,6 +511,8 @@
         rentTag.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500';
       }
       document.getElementById('msTaxAmount').textContent = `$${profileTax.toLocaleString()}`;
+      const insEl = document.getElementById('msInsAmount');
+      if (insEl) insEl.textContent = `$${profileIns.toLocaleString()}`;
       const taxSourceTag = document.getElementById('msTaxSourceTag');
       if (taxSourceTag) {
         taxSourceTag.textContent = profileAnnualTax > 0
@@ -516,7 +526,7 @@
 
       renderDailyView(scoped);
       renderWeeklyAnalysis(scoped);
-      renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, totalIncome, profileRent, profileTax);
+      renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, totalIncome, profileRent, profileTax, profileIns);
     }
 
     window.importMonthToCentralProfile = function() {
@@ -646,7 +656,7 @@
       }).join('');
     }
 
-    function renderMonthlyAndMultiMonthCharts(scopedAllMonths, monthScoped, baseMonthStr, totalIncome = 0, profileRent = 0, profileTax = 0) {
+    function renderMonthlyAndMultiMonthCharts(scopedAllMonths, monthScoped, baseMonthStr, totalIncome = 0, profileRent = 0, profileTax = 0, profileIns = 0) {
       const [baseY, baseM] = baseMonthStr.split('-').map(Number);
       const monthsList = [];
       for (let i = 5; i >= 0; i--) {
@@ -694,6 +704,19 @@
           label: '每月平均稅項 (年稅÷12)',
           data: monthlyTaxTotals,
           backgroundColor: '#64748b',
+          borderRadius: 6,
+          stack: 'exp',
+          order: 2
+        });
+      }
+
+      if (viewScope === 'family' && profileIns > 0) {
+        const monthlyInsTotals = monthsList.map(ym => (ym === baseMonthStr || monthlyDailyTotals[monthsList.indexOf(ym)] > 0 || monthlyRentTotals[monthsList.indexOf(ym)] > 0) ? profileIns : 0);
+        datasets.push({
+          type: 'bar',
+          label: '每月保費開支',
+          data: monthlyInsTotals,
+          backgroundColor: '#6366f1',
           borderRadius: 6,
           stack: 'exp',
           order: 2

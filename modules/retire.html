@@ -220,7 +220,10 @@
 
     <!-- STAGE 2 -->
     <section id="stage2" class="hidden space-y-6">
-      <div class="flex justify-end" data-html2canvas-ignore="true">
+      <div class="flex flex-wrap items-center justify-between gap-2" data-html2canvas-ignore="true">
+        <button type="button" onclick="backToRetireInputs()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs transition">
+          ← 返回修改輸入資料
+        </button>
         <button type="button" onclick="exportRetirePng()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
           🖼️ 儲存退休規劃成果圖 (PNG)
         </button>
@@ -648,6 +651,7 @@
         }
       }
 
+      document.getElementById('stage1').classList.add('hidden');
       document.getElementById('stage2').classList.remove('hidden');
 
       const banner = document.getElementById('shortfallHeroBanner');
@@ -780,7 +784,13 @@
           updatedAt: new Date().toISOString().split('T')[0]
         }
       }, '*');
-      if (autoScroll) document.getElementById('stage2').scrollIntoView({ behavior: 'smooth' });
+      if (autoScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToRetireInputs() {
+      document.getElementById('stage2').classList.add('hidden');
+      document.getElementById('stage1').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // ==================== 接收主殼傳送的個人基準檔案 + 家計通開支，或獨立模擬存檔 ====================
@@ -809,43 +819,23 @@
         if (baseline && baseline._familyBreakdown && importBox) {
           const b = baseline._familyBreakdown;
           importBox.classList.remove('hidden');
-          importBox.innerHTML = `<strong>📡 家庭總收支 Profile：</strong>收入 ${fmt(b.householdIncome)}（成員月入 ${fmt(b.memberIncome)} ＋ 政府津貼 ${fmt(b.govAllowance)}）｜開支 ${fmt(b.householdTotalExpense)}（租金 ${fmt(b.rent)} ＋ 稅 ${fmt(b.tax)} ＋ 日常 ${fmt(b.daily)}）`;
+          importBox.innerHTML = `<strong>📡 家庭總收支 Profile：</strong>收入 ${fmt(b.householdIncome)}（成員月入 ${fmt(b.memberIncome)} ＋ 政府津貼 ${fmt(b.govAllowance)}）｜開支 ${fmt(b.householdTotalExpense)}（租金 ${fmt(b.rent)} ＋ 稅 ${fmt(b.tax)} ＋ 保費 ${fmt(b.insurance || 0)} ＋ 日常 ${fmt(b.daily)}）`;
           if (expHint) {
-            expHint.textContent = `已對應家庭「租金 ${fmt(b.rent)} ＋ 日常開支 ${fmt(b.daily)} = ${fmt(b.retireBaseTotal)}/月」（已剔除在職稅項 ${fmt(b.tax)}），可按退休生活習慣微調`;
+            expHint.textContent = `已對應家庭「租金 ${fmt(b.rent)} ＋ 日常開支 ${fmt(b.daily)} ＋ 保費 ${fmt(b.insurance || 0)} = ${fmt(b.retireBaseTotal)}/月」（已剔除在職稅項 ${fmt(b.tax)}），可按退休生活習慣微調`;
           }
         }
 
         if (!forceReset && savedOverride) {
           applyValuesToForm(savedOverride);
           badge.textContent = "📂 已載入你上次儲存的獨立模擬版本（按「重設為中央資料」可導入最新家庭 Profile）";
-          window.exportRetirePng = async function() {
-      const target = document.getElementById('stage2');
-      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
-      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
-      const link = document.createElement('a');
-      link.download = `退休規劃分析報告_${new Date().toISOString().slice(0, 10)}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    };
-
-    updateLiveSummary();
+          updateLiveSummary();
           runSimulation(false);
         } else if (baseline && (!hasUserEdited || forceReset)) {
           applyValuesToForm(baseline);
           hasUserEdited = false;
           badge.textContent = `✅ ${baseline._sourceInfo || '已同步家庭總收支 Profile'}`;
-          window.exportRetirePng = async function() {
-      const target = document.getElementById('stage2');
-      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
-      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
-      const link = document.createElement('a');
-      link.download = `退休規劃分析報告_${new Date().toISOString().slice(0, 10)}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    };
-
-    updateLiveSummary();
-          if (forceReset) runSimulation(false);
+          updateLiveSummary();
+          if (forceReset) backToRetireInputs();
         }
       } else if (msg.type === 'REQUEST_RETIRE_PARAMS') {
         const ids = [

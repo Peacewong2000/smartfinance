@@ -130,7 +130,7 @@
 
     function buildSummaryMetrics() {
       if (!payloadData) return null;
-      const { familyData, userProfile, expenses, streakStats, income, expense } = payloadData;
+      const { familyData, userProfile, expenses, streakStats, income, expense, assetsBreakdown, insuranceInfo } = payloadData;
       const streak = streakStats?.streak || 0;
       const monthCount = streakStats?.monthCount || 0;
       const net = income - expense;
@@ -144,6 +144,13 @@
       const nvcPlays = userProfile?.nvcStats?.totalPlays ?? 0;
       const meetingPlansCount = (familyData?.meetingPlans || []).length;
 
+      const totalCash = assetsBreakdown?.totalCash || 0;
+      const totalInvest = assetsBreakdown?.totalInvest || 0;
+      const totalMpf = assetsBreakdown?.totalMpf || 0;
+      const liquidPlusInvest = totalCash + totalInvest;
+      const cashSharePct = liquidPlusInvest > 0 ? Math.round((totalCash / liquidPlusInvest) * 100) : null;
+      const emergencyMonths = expense > 0 ? Number((totalCash / expense).toFixed(1)) : null;
+
       return {
         familyName: familyData?.name || '家庭',
         profileCompleted: Boolean(familyData?.profileCompleted),
@@ -155,6 +162,14 @@
         monthlyExpense: expense,
         monthlyNet: net,
         savingsRatePct: savingsRate,
+        totalCash,
+        totalInvest,
+        totalMpf,
+        cashSharePct,
+        emergencyMonths,
+        medicalCoverage: insuranceInfo?.medicalCoverage || 'none',
+        lifeCoverage: insuranceInfo?.lifeCoverage || 'none',
+        monthlyInsurance: insuranceInfo?.monthlyInsurance || 0,
         retireScore,
         shortfallAge,
         welfareEligibleCount: welfareCount,
@@ -264,28 +279,54 @@
     }
 
     function buildLocalOverallReport(m) {
-      const habits = m.streakDays >= 7
-        ? `家庭已連續記帳 ${m.streakDays} 日、本月累計 ${m.monthExpenseCount} 筆，記帳紀律相當理想！${m.ledgerImportedMonth ? `且已將 ${m.ledgerImportedMonth} 月結導入資料中心，有助準確掌握真實開支。` : '建議於月底完成記帳後，到「家計通 → 月結」把完整開支導入家庭資料中心。'}`
-        : `目前連續記帳 ${m.streakDays} 日（本月 ${m.monthExpenseCount} 筆），整理節奏仍有提升空間。建議每天睡前花 1 分鐘使用「一日一結」批量補齊，月底再導入資料中心。`;
+      const cashflowNote = m.monthlyNet > 0
+        ? `目前每月有 $${m.monthlyNet.toLocaleString()} 淨結餘（儲蓄率約 ${m.savingsRatePct}%），${m.savingsRatePct >= 20 ? '儲蓄能力穩健' : '仍有空間把儲蓄率進一步提升至 20% 以上'}。`
+        : `目前收支出現赤字（月差 $${Math.abs(m.monthlyNet).toLocaleString()}），首要任務是檢視非必要日常消費並爭取增加家庭收入。`;
+
+      const habits = `${cashflowNote} 記帳方面已連續紀錄 ${m.streakDays} 日（本月 ${m.monthExpenseCount} 筆），保持每週整理帳目的習慣能幫助更快發現隱形開支。`;
 
       const comm = m.nvcTotalPlays > 0
-        ? `家人已進行 ${m.nvcTotalPlays} 次 NVC 非暴力溝通練習（最新 ${m.nvcLastScore} 分、最高 ${m.nvcBestScore} 分），並累積 ${m.meetingPlansCount} 項理財會議共識，溝通基礎良好。`
-        : `尚未記錄 NVC 非暴力溝通練習或會議共識。討論開支調整前，建議先用「家人溝通」練習表達感受與需要，再一起進「理財會議」共議。`;
+        ? `家庭已累積 ${m.nvcTotalPlays} 次非暴力溝通練習（最新 ${m.nvcLastScore} 分），並有 ${m.meetingPlansCount} 項理財共識。建議維持定期開家庭會議的習慣，用共同目標代替對消費的指責。`
+        : `尚未有溝通練習或理財共識紀錄。金錢決定容易引發家人摩擦，建議每月安排 15 分鐘輕鬆對談，先聆聽彼此需要再一起決定開支優先次序。`;
 
-      const future = m.retireScore !== null
-        ? `退休準備 SSF 評分為 ${m.retireScore}/9 分${m.shortfallAge ? `（預計 ${m.shortfallAge} 歲起出現缺口）` : '（100 歲前暫無明顯缺口）'}。${m.welfareEligibleCount > 0 ? `社會援助快篩顯示有 ${m.welfareEligibleCount} 項合資格資源，可善用減輕日常壓力。` : '建議定期檢視社會援助資格是否有新適用項目。'}`
-        : `尚未執行「退休規劃」模擬，建議盡快進入工具檢視長遠收支平衡；並可透過「社會援助」確認是否有可申請的公共津貼或減免。`;
+      const emergencyPart = m.emergencyMonths !== null
+        ? (m.emergencyMonths < 3
+          ? `現有銀行存款僅約夠應付 ${m.emergencyMonths} 個月開支，建議優先儲蓄建立 3–6 個月應急備用金。`
+          : `現有銀行存款約可應付 ${m.emergencyMonths} 個月開支，應急流動性尚算充足。`)
+        : '';
+
+      const riskPart = m.cashSharePct !== null
+        ? (m.cashSharePct >= 85
+          ? '流動資產幾乎全數集中於銀行存款，長遠需留意通脹對購買力的蠶食。'
+          : (m.cashSharePct <= 15 ? '流動現金佔比較低而投資佔比較高，需防範市況波動時缺乏應急現金。' : '存款與投資比例分配相對均衡。'))
+        : '';
+
+      const insPart = (m.medicalCoverage === 'none' && m.lifeCoverage === 'none')
+        ? '目前未標記醫療或經濟支柱保障，建議特別預留醫療應急緩衝並了解公立醫院醫療費用減免資格。'
+        : `已設有基本保障（保費約 $${m.monthlyInsurance.toLocaleString()}/月），建議定期檢視保障額是否仍貼合家庭現況。`;
+
+      const welfarePart = m.welfareEligibleCount > 0
+        ? `目前有 ${m.welfareEligibleCount} 項合資格社會援助${m.welfareMonthlyCash > 0 ? `（預計每月可領約 $${m.welfareMonthlyCash.toLocaleString()}）` : ''}，應盡快向相關政府部門提出申請以減輕現金流壓力。`
+        : '可定期覆核家庭入息與社會福利門檻變化，善用合資格的公共資源。';
+
+      const future = `${emergencyPart} ${riskPart} ${insPart} ${welfarePart}`.trim();
 
       const actions = [
-        '固定每週日晚上使用「一週一結」核對當週零碎開支，月底完成後一鍵導入「家庭資料中心」。',
-        m.monthlyNet < 0 ? '目前每月出現入不敷支，建議立即召開「家庭理財會議」，從非必要大類先試算調減 10%。' : `目前每月約有 $${m.monthlyNet.toLocaleString()} 結餘（儲蓄率 ${m.savingsRatePct}%），可預留部分作為家庭應急備用金。`,
-        '每月舉行一次 15 分鐘「家庭理財會議」，只針對 1–2 個最容易執行的生活習慣（如飲食或娛樂開支）達成共識。',
-        '在討論任何開支削減前，先運用「NVC 溝通助手」練習以同理心對話，減少家人之間的摩擦。'
+        m.monthlyNet >= 0
+          ? '實行「先儲蓄、後消費」：發薪後先把固定比例的結餘撥入儲蓄或應急戶口，餘額才作日常開支。'
+          : '立即檢視近一個月非必要開支（如外食、娛樂、零碎消費），與家人協議先削減 10%–15% 以止血。',
+        m.emergencyMonths !== null && m.emergencyMonths < 6
+          ? '將累積「6 個月家庭基本開支」作為現階段首要備用金目標，強化抗風險能力。'
+          : '檢視銀行存款與長遠投資的比例是否符合家庭距離退休的年期，避免過度保守或過度集中。',
+        m.welfareEligibleCount > 0
+          ? `主動準備證明文件，向社署／職津處或學校申請已符合資格的 ${m.welfareEligibleCount} 項政府津貼與減免。`
+          : '每年覆核稅務免稅額及子女／長者相關公共資助，確保沒有遺漏可申請的支援。',
+        '每月固定一次 15 分鐘家庭理財對談，聚焦「我們想一起實現什麼生活目標」，讓每位成員都成為財務共識的參與者。'
       ];
 
       return {
-        headline: `${m.familyName}整體狀態：${m.monthlyNet >= 0 ? '收支維持正結餘，持續優化記帳與溝通即可更穩健' : '目前收支偏緊，建議優先整理帳目並召開家庭會議調整開支'}`,
-        overallGrade: m.streakDays >= 7 && m.monthlyNet >= 0 ? '穩健良好' : '持續改善中',
+        headline: `${m.familyName}整體狀態：${m.monthlyNet >= 0 ? '現金流維持正數，可循序強化儲蓄緩衝與保障檢視' : '目前收支偏緊，建議優先調整開支結構並善用公共支援'}`,
+        overallGrade: m.monthlyNet >= 0 && (m.emergencyMonths === null || m.emergencyMonths >= 3) ? '穩健推進' : '需加強儲蓄與緩衝',
         habitsAnalysis: habits,
         communicationAnalysis: comm,
         futurePlanningAnalysis: future,
