@@ -44,10 +44,10 @@ JSON 格式要求：
   ],
   "customItems": [
     {
-      "label": "項目名稱（例如：每日食飯節省 / 戒煙節省）",
+      "label": "原本沒有的新增開支或額外收入名稱（例如：週末兼職 / 新報補習班）",
       "memberId": "對應成員 id，如無指定則填 family_shared",
-      "type": "expense_save | expense_add | income_add | income_reduce",
-      "amount": 10,
+      "type": "expense_add | income_add",
+      "amount": 2000,
       "unit": "daily | weekly | monthly"
     }
   ],
@@ -63,8 +63,8 @@ JSON 格式要求：
 }
 
 規則：
-1. 若用戶提到戒除或減少某項開支（如「阿爸唔食煙」），先在 context.expenseItems 中尋找匹配的細項（比對成員與項目名稱/分類）；如果有找到，放入 itemAdjustments 並把 newMonthlyAmount 設為新金額（戒除設為 0），不要重複放入 customItems。
-2. 如果 context.expenseItems 沒有該細項，或者用戶說的是「每日食飯用少10蚊」這類習慣性加減，可放入 customItems（unit 設為 "daily" / "weekly" / "monthly"，amount 為正數，type 標示 "expense_save" 或 "expense_add"）。
+1. 所有「減少／節省／戒除開支」（如「阿爸唔食煙」、「每日食飯用少10蚊」、「水電煤省10%」）都必須直接從 context.expenseItems 中尋找最匹配的現有項目（比對成員與項目名稱/分類），放入 itemAdjustments 計算出扣減後的 newMonthlyAmount（例如每日省10蚊即月減300，戒除設為0），不要用 customItems 另建減少開支項目。
+2. customItems 只用於「原本帳本沒有的新增未來開支（expense_add）」或「額外收入（income_add）」，unit 可為 "daily" / "weekly" / "monthly"，amount 為正數。
 3. 若用戶提到「每日」金額，在 customItems 中 unit 設為 "daily"，amount 填每日金額（前端會自動 ×30 折算月計）。
 4. 若用戶提到成員加薪/兼職/減薪，放入 memberIncomeDeltas，deltaMonthly 可為正或負。
 5. 若用戶提到租金變動，設定 rentDelta（正數為加租，負數為減租）。`;
