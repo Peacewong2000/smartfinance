@@ -6,6 +6,7 @@
   <title>家計通・家庭記帳與收支分析</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -227,6 +228,9 @@
             </button>
             <button type="button" onclick="importMonthToCentralProfile()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition">
               📥 導入此月開支至家庭資料中心
+            </button>
+            <button type="button" onclick="exportBudgetPng()" data-html2canvas-ignore="true" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-xs transition">
+              🖼️ 儲存月結成果圖
             </button>
           </div>
         </div>
@@ -827,6 +831,17 @@
       if (confirm("確定要從雲端刪除這筆開支紀錄嗎？")) {
         window.parent.postMessage({ type: 'BUDGET_DELETE_EXPENSE', payload: { id: expId } }, '*');
       }
+    };
+
+    window.exportBudgetPng = async function() {
+      const target = document.getElementById('bpanel-monthly');
+      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      const monthStr = document.getElementById('budgetMonthFilter').value || 'monthly';
+      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f4f2ed', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `家計通月結報告_${monthStr}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     };
 
     window.switchBudgetSubTab = function(sub) {

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>家計通・AI 整體家庭理財與溝通總評報告</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f2ed;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 42, 46, 0.06); }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <section class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5">
+    <!-- 頂部控制列 -->
+    <div class="bg-gradient-to-r from-[#0f2a2e] to-[#163d43] text-white rounded-3xl p-5 sm:p-6 card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200">第 6 版塊・跨工具總體檢視</span>
+          <span id="reportSyncBadge" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-teal-100">📡 等待家庭資料...</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black mt-2">🤖 AI 整體家庭財務與溝通總評報告</h1>
+        <p class="text-xs text-teal-100/85 mt-1">
+          綜合家計通、退休規劃、社會援助、NVC 溝通及理財會議結果，作出整體習慣、溝通與實務調整建議（絕不作具體投資建議）。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="btnGenerateReport" onclick="generateOverallAiReport()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-md transition">
+          ✨ 生成 AI 整體分析
+        </button>
+        <button type="button" onclick="exportReportPng()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
+          🖼️ 儲存總評成果圖
+        </button>
+      </div>
+    </div>
+
+    <!-- 導出成果區（圖文並茂） -->
+    <div id="reportExportArea" class="space-y-5">
+      <!-- 1. 跨工具數據總匯 + 雷達圖 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <p class="text-xs font-bold text-slate-400">🔥 記帳習慣與本月結餘</p>
+            <p id="repHabitTitle" class="text-xl font-black text-teal-800 mt-1">連續 0 日</p>
+            <p id="repHabitSub" class="text-[11px] text-slate-500 mt-1">本月記帳 0 筆 · 淨結餘 $0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <p class="text-xs font-bold text-slate-400">📈 退休準備評估 (SSF)</p>
+            <p id="repRetireTitle" class="text-xl font-black text-emerald-700 mt-1">-- / 9 分</p>
+            <p id="repRetireSub" class="text-[11px] text-slate-500 mt-1">尚未執行退休模擬</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <p class="text-xs font-bold text-slate-400">🤝 社會援助資源</p>
+            <p id="repWelfareTitle" class="text-xl font-black text-blue-700 mt-1">-- 項合資格</p>
+            <p id="repWelfareSub" class="text-[11px] text-slate-500 mt-1">尚未執行社會援助快篩</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow">
+            <p class="text-xs font-bold text-slate-400">🕊️ 家庭溝通與理財會議</p>
+            <p id="repCommTitle" class="text-xl font-black text-amber-700 mt-1">NVC -- 分</p>
+            <p id="repCommSub" class="text-[11px] text-slate-500 mt-1">會議共識 0 項</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 card-shadow flex flex-col justify-center">
+          <h3 class="text-xs font-black text-slate-700 mb-2 text-center">🧭 家庭理財與溝通五維平衡圖</h3>
+          <div class="h-48 w-full">
+            <canvas id="overallRadarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. AI 整體評析與實務建議 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="aiReportHeadline" class="text-base sm:text-lg font-black text-slate-800">點擊上方「✨ 生成 AI 整體分析」取得全方位家庭檢視</h2>
+            <p id="aiReportMeta" class="text-xs text-slate-400 mt-0.5">涵蓋：理財習慣、家庭溝通、未來規劃及實務調整建議</p>
+          </div>
+          <span id="aiReportBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">待生成</span>
+        </div>
+
+        <div id="aiReportBody" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+          <div class="p-4 rounded-2xl bg-teal-50/50 border border-teal-100 space-y-1.5">
+            <h4 class="font-black text-teal-900 text-sm">📒 理財習慣與整理紀律</h4>
+            <p id="repHabitsText" class="text-slate-700">尚未生成分析。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50/50 border border-amber-100 space-y-1.5">
+            <h4 class="font-black text-amber-900 text-sm">🕊️ 家庭溝通與共識協作</h4>
+            <p id="repCommText" class="text-slate-700">尚未生成分析。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-1.5">
+            <h4 class="font-black text-sky-900 text-sm">🧭 未來規劃與保障檢視</h4>
+            <p id="repFutureText" class="text-slate-700">尚未生成分析。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-1.5">
+            <h4 class="font-black text-emerald-900 text-sm">🛠️ 實務可行調整清單</h4>
+            <ul id="repActionsList" class="list-disc pl-4 space-y-1 text-slate-700">
+              <li>點擊「生成 AI 整體分析」後將列出具體日常調整建議。</li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 bg-slate-50 p-3 rounded-xl border border-slate-100">
+          ⚠️ <strong>合規與風險提示</strong>：本報告僅就家庭記帳習慣、收支結構、溝通練習及公共福利資源提供一般性實務整理建議，<strong>不包含亦不構成任何具體股票、基金、保險或投資產品建議</strong>。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let payloadData = null;
+    let radarChart = null;
+    let lastReportPayload = null;
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'SYNC_REPORT_DATA' || !msg.payload) return;
+      payloadData = msg.payload;
+      renderOverviewCardsAndRadar();
+    });
+
+    function buildSummaryMetrics() {
+      if (!payloadData) return null;
+      const { familyData, userProfile, expenses, streakStats, income, expense } = payloadData;
+      const streak = streakStats?.streak || 0;
+      const monthCount = streakStats?.monthCount || 0;
+      const net = income - expense;
+      const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
+      const retireScore = userProfile?.retireSummary?.totalScore ?? null;
+      const shortfallAge = userProfile?.retireSummary?.shortfallAge ?? null;
+      const welfareCount = familyData?.welfareSummary?.eligibleCount ?? null;
+      const welfareCash = familyData?.welfareSummary?.monthlyCash ?? 0;
+      const nvcLast = userProfile?.nvcStats?.lastScore ?? null;
+      const nvcBest = userProfile?.nvcStats?.bestScore ?? null;
+      const nvcPlays = userProfile?.nvcStats?.totalPlays ?? 0;
+      const meetingPlansCount = (familyData?.meetingPlans || []).length;
+
+      return {
+        familyName: familyData?.name || '家庭',
+        profileCompleted: Boolean(familyData?.profileCompleted),
+        expenseSource: familyData?.expenseSource || 'manual',
+        ledgerImportedMonth: familyData?.ledgerImportedMonth || '',
+        streakDays: streak,
+        monthExpenseCount: monthCount,
+        monthlyIncome: income,
+        monthlyExpense: expense,
+        monthlyNet: net,
+        savingsRatePct: savingsRate,
+        retireScore,
+        shortfallAge,
+        welfareEligibleCount: welfareCount,
+        welfareMonthlyCash: welfareCash,
+        nvcLastScore: nvcLast,
+        nvcBestScore: nvcBest,
+        nvcTotalPlays: nvcPlays,
+        meetingPlansCount
+      };
+    }
+
+    function renderOverviewCardsAndRadar() {
+      const m = buildSummaryMetrics();
+      if (!m) return;
+
+      document.getElementById('reportSyncBadge').textContent = `✅ 已同步「${m.familyName}」五大工具數據`;
+      document.getElementById('repHabitTitle').textContent = `連續 ${m.streakDays} 日`;
+      document.getElementById('repHabitSub').textContent = `本月記帳 ${m.monthExpenseCount} 筆 · 月淨結餘 ${m.monthlyNet >= 0 ? '+' : '-'}$${Math.abs(m.monthlyNet).toLocaleString()} (儲蓄率 ${m.savingsRatePct}%)`;
+
+      document.getElementById('repRetireTitle').textContent = m.retireScore !== null ? `${m.retireScore} / 9 分` : '-- / 9 分';
+      document.getElementById('repRetireSub').textContent = m.retireScore !== null
+        ? (m.shortfallAge ? `預計 ${m.shortfallAge} 歲出現缺口` : '100 歲前無明顯缺口')
+        : '尚未於退休規劃器執行模擬';
+
+      document.getElementById('repWelfareTitle').textContent = m.welfareEligibleCount !== null ? `${m.welfareEligibleCount} 項合資格` : '-- 項合資格';
+      document.getElementById('repWelfareSub').textContent = m.welfareEligibleCount !== null
+        ? (m.welfareMonthlyCash > 0 ? `預計每月現金津貼 $${m.welfareMonthlyCash.toLocaleString()}` : '含按年津貼或費用減免')
+        : '尚未於社會援助快篩執行分析';
+
+      document.getElementById('repCommTitle').textContent = m.nvcLastScore !== null ? `NVC ${m.nvcLastScore} 分` : 'NVC -- 分';
+      document.getElementById('repCommSub').textContent = `NVC 練習 ${m.nvcTotalPlays} 次 · 會議共識 ${m.meetingPlansCount} 項`;
+
+      // 五維度分數 (0 - 100)
+      const sHabit = Math.min(100, m.streakDays * 12 + Math.min(40, m.monthExpenseCount * 2));
+      const sCash = m.monthlyIncome > 0 ? Math.max(10, Math.min(100, 50 + m.savingsRatePct * 1.5)) : 20;
+      const sRetire = m.retireScore !== null ? Math.round((m.retireScore / 9) * 100) : 20;
+      const sComm = m.nvcLastScore !== null ? Math.min(100, m.nvcLastScore) : 20;
+      const sMeet = Math.min(100, 25 + m.meetingPlansCount * 25 + (m.welfareEligibleCount !== null ? 25 : 0));
+
+      if (radarChart) radarChart.destroy();
+      radarChart = new Chart(document.getElementById('overallRadarChart'), {
+        type: 'radar',
+        data: {
+          labels: ['記帳習慣', '收支結餘', '退休準備', '溝通練習', '家庭共議'],
+          datasets: [{
+            label: '家庭整體指數',
+            data: [sHabit, sCash, sRetire, sComm, sMeet],
+            backgroundColor: 'rgba(13, 148, 136, 0.2)',
+            borderColor: '#0d9488',
+            pointBackgroundColor: '#0f766e',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { r: { min: 0, max: 100, ticks: { display: false } } }
+        }
+      });
+    }
+
+    window.generateOverallAiReport = async function() {
+      const m = buildSummaryMetrics();
+      if (!m) return alert('尚未載入家庭資料，請稍候');
+
+      const btn = document.getElementById('btnGenerateReport');
+      const badge = document.getElementById('aiReportBadge');
+      btn.disabled = true;
+      btn.textContent = 'AI 總評生成中...';
+
+      try {
+        const res = await fetch('/api/overall-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ summary: m })
+        });
+        const data = await res.json();
+        if (res.ok && data && data.report) {
+          applyOverallReport(data.report);
+          badge.textContent = `🤖 DeepSeek AI 總評 (${data.report.overallGrade || '已完成'})`;
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+          return;
+        }
+      } catch (err) {
+        console.warn('DeepSeek overall-ai 無法連線，使用本地總評:', err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ 生成 AI 整體分析';
+      }
+
+      const fallback = buildLocalOverallReport(m);
+      applyOverallReport(fallback);
+      badge.textContent = `⚡ 本地智能總評 (${fallback.overallGrade})`;
+      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+    };
+
+    function applyOverallReport(r) {
+      lastReportPayload = r;
+      document.getElementById('aiReportHeadline').textContent = r.headline || '家庭整體理財與溝通分析完成';
+      document.getElementById('aiReportMeta').textContent = `生成日期：${new Date().toISOString().slice(0, 10)}（僅供習慣整理與家庭溝通參考，不含投資建議）`;
+      document.getElementById('repHabitsText').textContent = r.habitsAnalysis || '—';
+      document.getElementById('repCommText').textContent = r.communicationAnalysis || '—';
+      document.getElementById('repFutureText').textContent = r.futurePlanningAnalysis || '—';
+      const list = document.getElementById('repActionsList');
+      list.innerHTML = (r.practicalActions || []).map(a => `<li>${a}</li>`).join('') || '<li>維持現有良好習慣。</li>';
+    }
+
+    function buildLocalOverallReport(m) {
+      const habits = m.streakDays >= 7
+        ? `家庭已連續記帳 ${m.streakDays} 日、本月累計 ${m.monthExpenseCount} 筆，記帳紀律相當理想！${m.ledgerImportedMonth ? `且已將 ${m.ledgerImportedMonth} 月結導入資料中心，有助準確掌握真實開支。` : '建議於月底完成記帳後，到「家計通 → 月結」把完整開支導入家庭資料中心。'}`
+        : `目前連續記帳 ${m.streakDays} 日（本月 ${m.monthExpenseCount} 筆），整理節奏仍有提升空間。建議每天睡前花 1 分鐘使用「一日一結」批量補齊，月底再導入資料中心。`;
+
+      const comm = m.nvcTotalPlays > 0
+        ? `家人已進行 ${m.nvcTotalPlays} 次 NVC 非暴力溝通練習（最新 ${m.nvcLastScore} 分、最高 ${m.nvcBestScore} 分），並累積 ${m.meetingPlansCount} 項理財會議共識，溝通基礎良好。`
+        : `尚未記錄 NVC 非暴力溝通練習或會議共識。討論開支調整前，建議先用「家人溝通」練習表達感受與需要，再一起進「理財會議」共議。`;
+
+      const future = m.retireScore !== null
+        ? `退休準備 SSF 評分為 ${m.retireScore}/9 分${m.shortfallAge ? `（預計 ${m.shortfallAge} 歲起出現缺口）` : '（100 歲前暫無明顯缺口）'}。${m.welfareEligibleCount > 0 ? `社會援助快篩顯示有 ${m.welfareEligibleCount} 項合資格資源，可善用減輕日常壓力。` : '建議定期檢視社會援助資格是否有新適用項目。'}`
+        : `尚未執行「退休規劃」模擬，建議盡快進入工具檢視長遠收支平衡；並可透過「社會援助」確認是否有可申請的公共津貼或減免。`;
+
+      const actions = [
+        '固定每週日晚上使用「一週一結」核對當週零碎開支，月底完成後一鍵導入「家庭資料中心」。',
+        m.monthlyNet < 0 ? '目前每月出現入不敷支，建議立即召開「家庭理財會議」，從非必要大類先試算調減 10%。' : `目前每月約有 $${m.monthlyNet.toLocaleString()} 結餘（儲蓄率 ${m.savingsRatePct}%），可預留部分作為家庭應急備用金。`,
+        '每月舉行一次 15 分鐘「家庭理財會議」，只針對 1–2 個最容易執行的生活習慣（如飲食或娛樂開支）達成共識。',
+        '在討論任何開支削減前，先運用「NVC 溝通助手」練習以同理心對話，減少家人之間的摩擦。'
+      ];
+
+      return {
+        headline: `${m.familyName}整體狀態：${m.monthlyNet >= 0 ? '收支維持正結餘，持續優化記帳與溝通即可更穩健' : '目前收支偏緊，建議優先整理帳目並召開家庭會議調整開支'}`,
+        overallGrade: m.streakDays >= 7 && m.monthlyNet >= 0 ? '穩健良好' : '持續改善中',
+        habitsAnalysis: habits,
+        communicationAnalysis: comm,
+        futurePlanningAnalysis: future,
+        practicalActions: actions
+      };
+    }
+
+    window.exportReportPng = async function() {
+      const target = document.getElementById('reportExportArea');
+      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f4f2ed', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `AI家庭理財總評報告_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+  </script>
+</body>
+</html>

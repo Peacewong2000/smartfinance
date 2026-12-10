@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>香港家庭社會援助資格快篩器 (2026版)</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --primary: #1d4ed8; --primary-hover: #1e40af; --primary-light: #eff6ff;
@@ -166,9 +167,12 @@
 
   <!-- ==================== PAGE 2: RESULTS ==================== -->
   <div id="page-results" class="page">
-    <div class="toolbar">
+    <div class="toolbar" data-html2canvas-ignore="true">
       <button type="button" class="btn btn-outline" onclick="goToInput()">← 返回修改試算資料</button>
-      <button type="button" class="btn btn-outline" onclick="window.parent.resetWelfareFromCentral()">🔄 還原為中央家庭資料</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" onclick="window.parent.resetWelfareFromCentral()">🔄 還原為中央家庭資料</button>
+        <button type="button" class="btn btn-primary" onclick="exportWelfarePng()">🖼️ 儲存援助成果圖 (PNG)</button>
+      </div>
     </div>
 
     <div class="card">
@@ -301,7 +305,17 @@
       monthlyWorkHours: 0, monthlyCareHours: 0, liquidAssets: 0,
       isStudent: members.length > 0, isDisabled: false, isWaitingCare: false
     });
-    renderMembers();
+    window.exportWelfarePng = async function() {
+    const target = document.getElementById('page-results');
+    if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+    const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+    const link = document.createElement('a');
+    link.download = `社會援助資格分析_${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  renderMembers();
   }
 
   function removeMember(id) { members = members.filter(m => m.id !== id); renderMembers(); }
@@ -312,7 +326,17 @@
     member[field] = value;
     if (field === 'role' && value === 'spouse') member.marital = 'married';
     if (field === 'age' && value < 15) { member.monthlyWorkHours = 0; member.monthlyCareHours = 0; }
-    renderMembers();
+    window.exportWelfarePng = async function() {
+    const target = document.getElementById('page-results');
+    if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+    const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+    const link = document.createElement('a');
+    link.download = `社會援助資格分析_${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  renderMembers();
   }
 
   function goToResults() {
@@ -675,7 +699,17 @@
         nextMemberId = members.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
         document.getElementById('monthlyRent').value = source.monthlyRent || 0;
         document.getElementById('ownerProperty').value = source.ownerProperty || 0;
-        renderMembers();
+        window.exportWelfarePng = async function() {
+    const target = document.getElementById('page-results');
+    if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+    const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+    const link = document.createElement('a');
+    link.download = `社會援助資格分析_${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  renderMembers();
         if (forceReset) goToInput();
 
         const totalInc = members.reduce((s, m) => s + Number(m.monthlyIncome || 0), 0);
@@ -705,6 +739,16 @@
       }, '*');
     }
   });
+
+  window.exportWelfarePng = async function() {
+    const target = document.getElementById('page-results');
+    if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+    const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+    const link = document.createElement('a');
+    link.download = `社會援助資格分析_${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
 
   renderMembers();
 </script>

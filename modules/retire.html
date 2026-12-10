@@ -6,6 +6,7 @@
   <title>香港退休準備規劃器 (堆疊應付能力 + 積蓄淨餘走勢 + 分類回報率)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
     input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
@@ -219,6 +220,11 @@
 
     <!-- STAGE 2 -->
     <section id="stage2" class="hidden space-y-6">
+      <div class="flex justify-end" data-html2canvas-ignore="true">
+        <button type="button" onclick="exportRetirePng()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+          🖼️ 儲存退休規劃成果圖 (PNG)
+        </button>
+      </div>
       <div id="shortfallHeroBanner" class="rounded-2xl p-6 border-2 shadow-sm transition-all">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -812,13 +818,33 @@
         if (!forceReset && savedOverride) {
           applyValuesToForm(savedOverride);
           badge.textContent = "📂 已載入你上次儲存的獨立模擬版本（按「重設為中央資料」可導入最新家庭 Profile）";
-          updateLiveSummary();
+          window.exportRetirePng = async function() {
+      const target = document.getElementById('stage2');
+      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `退休規劃分析報告_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    updateLiveSummary();
           runSimulation(false);
         } else if (baseline && (!hasUserEdited || forceReset)) {
           applyValuesToForm(baseline);
           hasUserEdited = false;
           badge.textContent = `✅ ${baseline._sourceInfo || '已同步家庭總收支 Profile'}`;
-          updateLiveSummary();
+          window.exportRetirePng = async function() {
+      const target = document.getElementById('stage2');
+      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `退休規劃分析報告_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    updateLiveSummary();
           if (forceReset) runSimulation(false);
         }
       } else if (msg.type === 'REQUEST_RETIRE_PARAMS') {
@@ -839,6 +865,16 @@
         window.parent.postMessage({ type: 'EXPORT_RETIRE_PARAMS', payload }, '*');
       }
     });
+
+    window.exportRetirePng = async function() {
+      const target = document.getElementById('stage2');
+      if (!target || typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+      const link = document.createElement('a');
+      link.download = `退休規劃分析報告_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
 
     updateLiveSummary();
   </script>

@@ -193,6 +193,9 @@
           <button onclick="switchHubApp('meeting')" id="nav-meeting" class="hub-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-teal-50 whitespace-nowrap transition">
             5. 理財會議
           </button>
+          <button onclick="switchHubApp('report')" id="nav-report" class="hub-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 border border-emerald-400/30 hover:bg-emerald-500/35 text-emerald-100 whitespace-nowrap transition">
+            6. AI 總評
+          </button>
         </nav>
 
         <div class="flex items-center gap-1.5 shrink-0">
@@ -357,6 +360,23 @@
             <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
+      </div>
+
+      <!-- 2.5 第 6 大功能：AI 整體家庭分析報告入口卡 -->
+      <div onclick="switchHubApp('report')" class="group bg-gradient-to-r from-slate-900 to-[#0f2a2e] text-white rounded-3xl p-5 card-shadow cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <span class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-2xl shrink-0">🤖</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200">第 6 版塊・AI 綜合診斷</span>
+            </div>
+            <h3 class="text-base font-black mt-1">AI 整體財務習慣、溝通與未來規劃總評報告</h3>
+            <p class="text-xs text-teal-100/80">綜合五大工具結果提供實務調整建議（不含具體投資建議），並支援一鍵儲存 PNG 成果圖</p>
+          </div>
+        </div>
+        <span class="px-4 py-2.5 rounded-xl bg-emerald-500 group-hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0 text-center transition">
+          查看 AI 總評報告 →
+        </span>
       </div>
 
       <!-- 3. 家庭本月收支概覽 -->
@@ -609,6 +629,11 @@
     <!-- ==================== VIEW 5: 家庭理財會議 ==================== -->
     <section id="view-meeting" class="hidden w-full bg-[#f4f2ed]" style="height: calc(100vh - 54px);">
       <iframe id="frame-meeting" src="modules/meeting.html" class="w-full h-full border-0 block" title="家庭理財會議"></iframe>
+    </section>
+
+    <!-- ==================== VIEW 6: AI 總評報告 ==================== -->
+    <section id="view-report" class="hidden w-full bg-[#f4f2ed]" style="height: calc(100vh - 54px);">
+      <iframe id="frame-report" src="modules/report.html" class="w-full h-full border-0 block" title="AI 總評報告"></iframe>
     </section>
 
     <!-- ==================== 首次未填寫個人家庭資料提示彈窗 ==================== -->
@@ -1082,6 +1107,7 @@
         broadcastToBudgetModule();
         broadcastToRetireModule();
         broadcastToMeetingModule();
+        broadcastToReportModule();
       });
     }
 
@@ -1451,6 +1477,7 @@
       broadcastToRetireModule(false);
       broadcastToWelfareModule(false);
       broadcastToMeetingModule();
+      broadcastToReportModule();
     }
 
     function broadcastToBudgetModule() {
@@ -1527,6 +1554,27 @@
     document.getElementById('frame-retire').addEventListener('load', () => broadcastToRetireModule(false));
     document.getElementById('frame-welfare').addEventListener('load', () => broadcastToWelfareModule(false));
     document.getElementById('frame-meeting').addEventListener('load', () => broadcastToMeetingModule());
+    document.getElementById('frame-report').addEventListener('load', () => broadcastToReportModule());
+
+    function broadcastToReportModule() {
+      const frame = document.getElementById('frame-report');
+      if (frame && frame.contentWindow && familyData && userProfile) {
+        const curMonth = getLocalMonthStr();
+        const monthAll = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(curMonth));
+        const monthRentLogged = monthAll.filter(e => e.categoryId === 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const monthDailyLogged = monthAll.filter(e => e.categoryId !== 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const effRent = getEffectiveMonthlyRent();
+        const effTax = getEffectiveMonthlyTax();
+        const actualMonthRent = monthRentLogged > 0 ? monthRentLogged : effRent;
+        const expense = actualMonthRent + effTax + monthDailyLogged;
+        const income = getEffectiveHouseholdMonthlyIncome();
+        const streakStats = calculateBookkeepingStreak(allExpenses);
+        frame.contentWindow.postMessage({
+          type: 'SYNC_REPORT_DATA',
+          payload: { familyData, userProfile, expenses: allExpenses, streakStats, income, expense }
+        }, '*');
+      }
+    }
 
     window.resetRetireFromCentral = () => {
       if (confirm("確定放棄工具內的個別修改，重新載入「家庭資料中心」與「家計通」的最新基準數據嗎？")) broadcastToRetireModule(true);
@@ -1914,14 +1962,14 @@
     };
 
     window.switchHubApp = function(target) {
-      ['home', 'profile', 'budget', 'retire', 'welfare', 'nvc', 'meeting'].forEach(v => {
+      ['home', 'profile', 'budget', 'retire', 'welfare', 'nvc', 'meeting', 'report'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== target);
       });
 
       const isHome = target === 'home';
       document.getElementById('navBrandTitle').classList.toggle('hidden', !isHome);
       document.getElementById('navBackHint').classList.toggle('hidden', isHome);
-      const isFullFrame = ['budget', 'retire', 'welfare', 'nvc', 'meeting'].includes(target);
+      const isFullFrame = ['budget', 'retire', 'welfare', 'nvc', 'meeting', 'report'].includes(target);
       document.body.classList.toggle('overflow-hidden', isFullFrame);
 
       document.querySelectorAll('.hub-nav-btn').forEach(btn => {
@@ -1935,6 +1983,7 @@
       if (target === 'retire') broadcastToRetireModule(false);
       if (target === 'welfare') broadcastToWelfareModule(false);
       if (target === 'meeting') broadcastToMeetingModule();
+      if (target === 'report') broadcastToReportModule();
     };
   </script>
 </body>

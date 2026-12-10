@@ -6,6 +6,7 @@
   <title>家計通・家庭理財會議</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -44,6 +45,8 @@
       </div>
     </div>
 
+    <!-- 導出用包裹區：4 張即時核心卡 + 調整後果分析 -->
+    <div id="meetingExportArea" class="space-y-5">
     <!-- 📊 常駐頂部：調整前 vs 調整後 4 張核心即時卡 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-white rounded-2xl p-4 card-shadow">
@@ -78,6 +81,7 @@
         <p id="cmpYearlyGain" class="text-xl font-black mt-1">+$0 / 年</p>
         <p id="cmpRetireGain" class="text-[11px] text-slate-300 mt-1">5年多儲 $0 · 20年滾存(4.5%) +$0</p>
       </div>
+    </div>
     </div>
 
     <!-- ==================== 收支調整工具（大項展開細項 + ±10% + 底部 AI） ==================== -->
@@ -187,17 +191,22 @@
       </div>
 
     <!-- ==================== 同頁即時「📊 調整後果分析」（4 個按鈕切換視角） ==================== -->
-    <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
+    <div id="meetingConsequenceCard" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
         <div>
           <h3 class="text-base font-black text-slate-800">📊 調整後果分析（同頁即時連動）</h3>
           <p class="text-xs text-slate-500">上方任何加減調整或 AI 模擬，都會即時反映於下方各視角</p>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70">
-          <button type="button" onclick="switchConsequenceView('chart')" id="cbtn-chart" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold tab-active transition">📈 收支佈局對比</button>
-          <button type="button" onclick="switchConsequenceView('table')" id="cbtn-table" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📋 收支結構明細</button>
-          <button type="button" onclick="switchConsequenceView('cat')" id="cbtn-cat" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📊 各大類佔比</button>
-          <button type="button" onclick="switchConsequenceView('mem')" id="cbtn-mem" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">👥 各成員佔比</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70" data-html2canvas-ignore="true">
+            <button type="button" onclick="switchConsequenceView('chart')" id="cbtn-chart" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold tab-active transition">📈 收支佈局對比</button>
+            <button type="button" onclick="switchConsequenceView('table')" id="cbtn-table" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📋 收支結構明細</button>
+            <button type="button" onclick="switchConsequenceView('cat')" id="cbtn-cat" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📊 各大類佔比</button>
+            <button type="button" onclick="switchConsequenceView('mem')" id="cbtn-mem" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">👥 各成員佔比</button>
+          </div>
+          <button type="button" onclick="exportMeetingPng()" data-html2canvas-ignore="true" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-xs transition">
+            🖼️ 儲存會議成果圖
+          </button>
         </div>
       </div>
 
@@ -1176,6 +1185,44 @@
           createdAt: new Date().toISOString().split('T')[0]
         }
       }, '*');
+    };
+
+    window.exportMeetingPng = async function() {
+      if (typeof html2canvas === 'undefined') return alert('圖片匯出元件載入中，請稍候再試');
+      // 暫時將結果卡與頂部 4 卡合併截圖，或直接截取後果分析卡
+      const kpi = document.getElementById('meetingExportArea');
+      const cons = document.getElementById('meetingConsequenceCard');
+      const wrapper = document.createElement('div');
+      wrapper.style.background = '#f4f2ed';
+      wrapper.style.padding = '16px';
+      wrapper.style.width = Math.max(kpi.offsetWidth, 820) + 'px';
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-9999px';
+      const kpiClone = kpi.cloneNode(true);
+      const consClone = cons.cloneNode(true);
+      // 複製 canvas 畫面
+      const origCanvases = cons.querySelectorAll('canvas');
+      const cloneCanvases = consClone.querySelectorAll('canvas');
+      origCanvases.forEach((c, i) => {
+        if (cloneCanvases[i] && c.width > 0 && c.height > 0) {
+          cloneCanvases[i].width = c.width;
+          cloneCanvases[i].height = c.height;
+          cloneCanvases[i].getContext('2d').drawImage(c, 0, 0);
+        }
+      });
+      wrapper.appendChild(kpiClone);
+      consClone.style.marginTop = '16px';
+      wrapper.appendChild(consClone);
+      document.body.appendChild(wrapper);
+      try {
+        const canvas = await html2canvas(wrapper, { scale: 2, backgroundColor: '#f4f2ed', useCORS: true });
+        const link = document.createElement('a');
+        link.download = `家庭理財會議成果_${monthPicker.value || 'meeting'}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } finally {
+        document.body.removeChild(wrapper);
+      }
     };
 
     function renderSavedPlans() {
