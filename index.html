@@ -190,6 +190,9 @@
           <button onclick="switchHubApp('nvc')" id="nav-nvc" class="hub-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-teal-50 whitespace-nowrap transition">
             4. 家人溝通
           </button>
+          <button onclick="switchHubApp('meeting')" id="nav-meeting" class="hub-nav-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-teal-50 whitespace-nowrap transition">
+            5. 理財會議
+          </button>
         </nav>
 
         <div class="flex items-center gap-1.5 shrink-0">
@@ -581,6 +584,11 @@
         </div>
       </div>
       <iframe id="frame-nvc" src="https://nvcchat.vercel.app/" class="w-full flex-1 border-0 block" title="NVC Chat"></iframe>
+    </section>
+
+    <!-- ==================== VIEW 5: 家庭理財會議 ==================== -->
+    <section id="view-meeting" class="hidden w-full bg-[#f4f2ed]" style="height: calc(100vh - 54px);">
+      <iframe id="frame-meeting" src="modules/meeting.html" class="w-full h-full border-0 block" title="家庭理財會議"></iframe>
     </section>
 
     <!-- ==================== 首次未填寫個人家庭資料提示彈窗 ==================== -->
@@ -1053,6 +1061,7 @@
         updateDashboardUI();
         broadcastToBudgetModule();
         broadcastToRetireModule();
+        broadcastToMeetingModule();
       });
     }
 
@@ -1406,6 +1415,7 @@
       broadcastToBudgetModule();
       broadcastToRetireModule(false);
       broadcastToWelfareModule(false);
+      broadcastToMeetingModule();
     }
 
     function broadcastToBudgetModule() {
@@ -1452,9 +1462,36 @@
       frame.contentWindow.postMessage({ type: 'INIT_WELFARE_DATA', payload: { baseline, savedOverride, forceReset } }, '*');
     }
 
+    function broadcastToMeetingModule() {
+      const frame = document.getElementById('frame-meeting');
+      if (frame && frame.contentWindow && familyData && userProfile) {
+        const effRent = getEffectiveMonthlyRent();
+        const effAnnualTax = getEffectiveAnnualTax();
+        const effTax = getEffectiveMonthlyTax();
+        const effDaily = getEffectiveDailyExpense();
+        const memberIncome = getEffectiveMemberMonthlyIncome();
+        const govAllowance = getEffectiveMonthlyGovAllowance();
+        const syncedFamilyData = {
+          ...familyData,
+          monthlyRent: effRent,
+          annualTax: effAnnualTax,
+          monthlyTax: effTax,
+          dailyExpenseBudget: effDaily,
+          monthlyGovAllowance: govAllowance,
+          memberMonthlyIncome: memberIncome,
+          householdMonthlyIncome: memberIncome + govAllowance
+        };
+        frame.contentWindow.postMessage({
+          type: 'SYNC_MEETING_DATA',
+          payload: { currentUid: currentUser.uid, userProfile, familyData: syncedFamilyData, expenses: allExpenses }
+        }, '*');
+      }
+    }
+
     document.getElementById('frame-budget').addEventListener('load', () => broadcastToBudgetModule());
     document.getElementById('frame-retire').addEventListener('load', () => broadcastToRetireModule(false));
     document.getElementById('frame-welfare').addEventListener('load', () => broadcastToWelfareModule(false));
+    document.getElementById('frame-meeting').addEventListener('load', () => broadcastToMeetingModule());
 
     window.resetRetireFromCentral = () => {
       if (confirm("確定放棄工具內的個別修改，重新載入「家庭資料中心」與「家計通」的最新基準數據嗎？")) broadcastToRetireModule(true);
@@ -1786,6 +1823,11 @@
         await updateDoc(doc(db, "families", familyData.id), { welfareSummary: msg.payload });
       } else if (msg.type === 'SAVE_NVC_SCORE' && msg.payload) {
         await recordNvcPracticeScore(Number(msg.payload.score) || 0, msg.payload.note || '');
+      } else if (msg.type === 'SAVE_MEETING_PLAN' && msg.payload && familyData) {
+        await updateDoc(doc(db, "families", familyData.id), {
+          meetingPlans: arrayUnion(msg.payload)
+        });
+        alert("✅ 已將本次家庭理財會議共識儲存至雲端！");
       }
     });
 
@@ -1837,14 +1879,14 @@
     };
 
     window.switchHubApp = function(target) {
-      ['home', 'profile', 'budget', 'retire', 'welfare', 'nvc'].forEach(v => {
+      ['home', 'profile', 'budget', 'retire', 'welfare', 'nvc', 'meeting'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== target);
       });
 
       const isHome = target === 'home';
       document.getElementById('navBrandTitle').classList.toggle('hidden', !isHome);
       document.getElementById('navBackHint').classList.toggle('hidden', isHome);
-      const isFullFrame = ['budget', 'retire', 'welfare', 'nvc'].includes(target);
+      const isFullFrame = ['budget', 'retire', 'welfare', 'nvc', 'meeting'].includes(target);
       document.body.classList.toggle('overflow-hidden', isFullFrame);
 
       document.querySelectorAll('.hub-nav-btn').forEach(btn => {
@@ -1857,6 +1899,7 @@
       if (target === 'budget') broadcastToBudgetModule();
       if (target === 'retire') broadcastToRetireModule(false);
       if (target === 'welfare') broadcastToWelfareModule(false);
+      if (target === 'meeting') broadcastToMeetingModule();
     };
   </script>
 </body>

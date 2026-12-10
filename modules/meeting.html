@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>家計通・家庭理財會議</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f2ed;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 42, 46, 0.06); }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <section class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5">
+    <!-- 頂部橫幅 + 基準月份選擇 -->
+    <div class="bg-gradient-to-r from-[#0f2a2e] to-[#163d43] text-white rounded-3xl p-5 sm:p-6 card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-500/25 text-teal-200">第 5 版塊・家人共議模擬</span>
+          <span id="meetingSyncBadge" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-teal-100">📡 等待家庭資料...</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-black mt-2">🗣️ 家庭理財會議（邊傾邊調・即時睇佈局）</h1>
+        <p class="text-xs text-teal-100/85 mt-1">
+          直接針對家計通「成員 × 開支細項」加減調整，或用 AI 輸入「如果……」情境，即時觀看對家庭收支與長遠儲蓄的影響（不影響原帳本）。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div>
+          <label class="block text-[10px] font-bold text-teal-200 mb-0.5">參考帳本月份</label>
+          <input type="month" id="meetingMonthPicker" class="px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 text-xs font-bold text-white" />
+        </div>
+        <button type="button" onclick="resetAllMeetingAdjustments()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold mt-3.5 transition">
+          🔄 重設為現況
+        </button>
+      </div>
+    </div>
+
+    <!-- 🤖 AI 「如果……」情境輸入區 -->
+    <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-teal-100 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black text-slate-800">🤖 AI 情境助手：輸入「如果……」自動重算開支佈局</h2>
+          <p class="text-xs text-slate-500">優先呼叫伺服器端 DeepSeek API 解析廣東話／繁體中文情境（若無環境變數則自動切換本地解析）</p>
+        </div>
+        <span id="aiEngineBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">就緒</span>
+      </div>
+
+      <form id="aiScenarioForm" class="flex flex-col sm:flex-row gap-2.5">
+        <input type="text" id="aiPromptInput" placeholder="例如：如果每日食飯用少10蚊，阿爸唔食煙，媽媽兼職每月多賺2000..." class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-teal-600" />
+        <button type="submit" id="btnRunAiScenario" class="px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black shadow-sm shrink-0 transition">
+          ✨ AI 套用假設
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <span class="text-[11px] font-bold text-slate-400">試試點擊範例：</span>
+        <button type="button" onclick="fillAndRunExample('如果每日食飯用少10蚊')" class="text-[11px] px-2.5 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold transition">每日食飯用少$10</button>
+        <button type="button" onclick="fillAndRunExample('如果阿爸唔食煙')" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold transition">阿爸唔食煙</button>
+        <button type="button" onclick="fillAndRunExample('如果水電煤省15%，同埋每日飲少杯咖啡省30蚊')" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold transition">水電煤省15%＋少飲咖啡</button>
+      </div>
+
+      <div id="aiResultBanner" class="hidden p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs space-y-1">
+        <p id="aiResultSummary" class="font-black text-teal-950"></p>
+        <p id="aiResultAdvice" class="text-teal-800 leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- 📊 調整前 vs 調整後：整體財政佈局對比 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs font-bold text-slate-400">每月家庭總收入</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="cmpAfterIncome" class="text-2xl font-black text-emerald-700">$0</span>
+          <span id="cmpDeltaIncome" class="text-xs font-bold text-slate-400"></span>
+        </div>
+        <p id="cmpBeforeIncome" class="text-[11px] text-slate-400 mt-1">現況基準：$0</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs font-bold text-slate-400">每月家庭總開支</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="cmpAfterExpense" class="text-2xl font-black text-slate-800">$0</span>
+          <span id="cmpDeltaExpense" class="text-xs font-bold text-slate-400"></span>
+        </div>
+        <p id="cmpBeforeExpense" class="text-[11px] text-slate-400 mt-1">現況基準：$0</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs font-bold text-slate-400">每月家庭淨結餘</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="cmpAfterNet" class="text-2xl font-black text-emerald-600">$0</span>
+          <span id="cmpDeltaNet" class="text-xs font-bold text-slate-400"></span>
+        </div>
+        <p id="cmpBeforeNet" class="text-[11px] text-slate-400 mt-1">現況基準：$0</p>
+      </div>
+
+      <div class="bg-slate-900 text-white rounded-2xl p-4 card-shadow">
+        <p class="text-xs font-bold text-emerald-300">共識中長期累積效應</p>
+        <p id="cmpYearlyGain" class="text-xl font-black mt-1">+$0 / 年</p>
+        <p id="cmpRetireGain" class="text-[11px] text-slate-300 mt-1">5年多儲 $0 · 20年滾存(4.5%) +$0</p>
+      </div>
+    </div>
+
+    <!-- 圖表對比：調整前 vs 調整後 -->
+    <div class="bg-white rounded-3xl p-5 card-shadow">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-base font-black text-slate-800">📈 會議調整前後・家庭收支佈局對比</h3>
+          <p class="text-xs text-slate-500">直觀比較「現況基準」與「會議共識調整後」的總收入、總開支及每月淨結餘</p>
+        </div>
+      </div>
+      <div class="h-60 w-full">
+        <canvas id="meetingCompareChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 兩欄互動調整區 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- 左：帳本真實開支細項直接調整（誰用、用於什麼項目） -->
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-base font-black text-slate-800">🧾 開支細項直接加減調整</h3>
+            <p class="text-xs text-slate-500">列出家計通本月各成員的具體消費項目，可直接加減或一鍵省去</p>
+          </div>
+          <span id="expenseItemsCountBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 項</span>
+        </div>
+
+        <!-- 固定項目：租金與年稅折算 -->
+        <div class="space-y-2">
+          <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-black text-slate-800">🏠 家庭每月租金</p>
+              <p id="rentOrigLabel" class="text-[11px] text-slate-500">原金額：$0</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="nudgeRent(-500)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50">-500</button>
+              <input type="number" id="adjRentInput" min="0" step="100" oninput="onManualRentAdjust(this.value)" class="w-24 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
+              <button type="button" onclick="nudgeRent(500)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50">+500</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-700">🏛️ 每月平均稅項（年稅 ÷ 12）</p>
+              <p class="text-[11px] text-slate-400">依家庭資料中心全年稅項折算</p>
+            </div>
+            <span id="fixedTaxDisplay" class="text-sm font-black text-slate-700">$0</span>
+          </div>
+        </div>
+
+        <!-- 帳本細項列表 -->
+        <div id="expenseItemsList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- 右：收入調整 + 新增「每日/每週/每月」共識假設項目 -->
+      <div class="space-y-5">
+        <!-- 成員收入與津貼調整 -->
+        <div class="bg-white rounded-3xl p-5 card-shadow space-y-3">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h3 class="text-base font-black text-slate-800">💰 家庭收入調整</h3>
+            <p class="text-xs text-slate-500">模擬成員加薪、兼職、減工時或津貼變動</p>
+          </div>
+          <div id="incomeItemsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 新增「如果…」假設項目（每日 / 每週 / 每月） -->
+        <div class="bg-white rounded-3xl p-5 card-shadow space-y-3">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h3 class="text-base font-black text-slate-800">➕ 新增共識／生活習慣調整項目</h3>
+            <p class="text-xs text-slate-500">支援按「每日／每週／每月」自動換算為月計影響（如每日食飯省 $10）</p>
+          </div>
+
+          <form id="customItemForm" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="text" id="custLabel" required placeholder="項目 (如: 每日食飯)" class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <select id="custType" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold">
+              <option value="expense_save">➖ 節省開支</option>
+              <option value="expense_add">➕ 增加開支</option>
+              <option value="income_add">💰 增加收入</option>
+              <option value="income_reduce">📉 減少收入</option>
+            </select>
+            <select id="custUnit" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold">
+              <option value="daily">每日 (×30)</option>
+              <option value="weekly">每週 (×4.33)</option>
+              <option value="monthly" selected>每月</option>
+            </select>
+            <input type="number" id="custAmount" required min="1" step="1" placeholder="金額 $" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+            <select id="custMember" class="col-span-2 px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white"></select>
+            <button type="submit" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">加入清單</button>
+          </form>
+
+          <div id="customItemsList" class="space-y-2 pt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 儲存會議共識紀錄 -->
+    <div class="bg-white rounded-3xl p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-black text-slate-800">💾 家庭理財會議共識存檔</h4>
+        <p id="savedPlansHint" class="text-xs text-slate-500">可將本次討論出的調整組合儲存至雲端，方便下次會議查閱</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="saveCurrentMeetingPlan()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
+          ☁️ 儲存本次會議共識
+        </button>
+      </div>
+    </div>
+
+    <div id="savedPlansContainer" class="hidden bg-white rounded-3xl p-5 card-shadow space-y-2.5">
+      <h4 class="text-sm font-black text-slate-800">📂 過往會議共識紀錄</h4>
+      <div id="savedPlansList" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <script>
+    const CATEGORIES = {
+      rent: { name: "租金開支", color: "#0369a1" },
+      food: { name: "飲食買餸", color: "#0d9488" },
+      housing: { name: "水電煤/管理費", color: "#0284c7" },
+      transport: { name: "交通出行", color: "#6366f1" },
+      kids: { name: "子女教育/用品", color: "#f59e0b" },
+      shopping: { name: "日常購物/服飾", color: "#ec4899" },
+      medical: { name: "醫療保健", color: "#ef4444" },
+      entertainment: { name: "休閒娛樂", color: "#8b5cf6" },
+      other: { name: "其他雜項", color: "#64748b" }
+    };
+
+    let familyData = null;
+    let allExpenses = [];
+    let compareChart = null;
+
+    // 會議模擬狀態
+    let baseRent = 0;
+    let adjustedRent = 0;
+    let fixedMonthlyTax = 0;
+    let baseGovAllowance = 0;
+    let adjustedGovAllowance = 0;
+
+    let expenseItemsState = []; // { key, memberId, memberLabel, categoryId, itemName, origAmount, adjustedAmount, enabled }
+    let memberIncomeState = []; // { id, label, origIncome, adjustedIncome }
+    let customItemsState = [];  // { id, label, memberId, type, amount, unit, enabled }
+
+    function getLocalMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    const monthPicker = document.getElementById('meetingMonthPicker');
+    monthPicker.value = getLocalMonthStr();
+    monthPicker.addEventListener('change', () => {
+      buildBaselineFromCentral(true);
+    });
+
+    function toMonthlyMultiplier(unit) {
+      if (unit === 'daily') return 30;
+      if (unit === 'weekly') return 4.33;
+      return 1;
+    }
+
+    function unitLabel(unit) {
+      if (unit === 'daily') return '每日';
+      if (unit === 'weekly') return '每週';
+      return '每月';
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || msg.type !== 'SYNC_MEETING_DATA' || !msg.payload) return;
+      familyData = msg.payload.familyData;
+      allExpenses = msg.payload.expenses || [];
+
+      // 若目前月份無記帳，自動選最新有紀錄的月份（若都沒有則保留當月）
+      const curM = monthPicker.value;
+      const hasInCur = allExpenses.some(e => e.type !== 'income' && (e.date || '').startsWith(curM));
+      if (!hasInCur && allExpenses.length > 0) {
+        const months = allExpenses.map(e => (e.date || '').slice(0, 7)).filter(Boolean).sort();
+        if (months.length > 0) monthPicker.value = months[months.length - 1];
+      }
+
+      document.getElementById('meetingSyncBadge').textContent = `✅ 已同步「${familyData.name}」基準與帳本`;
+      syncCustomMemberDropdown();
+      buildBaselineFromCentral(false);
+      renderSavedPlans();
+    });
+
+    function syncCustomMemberDropdown() {
+      if (!familyData) return;
+      const sel = document.getElementById('custMember');
+      sel.innerHTML = familyData.members.map(m =>
+        `<option value="${m.id}" ${m.id === 'family_shared' ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
+      ).join('');
+    }
+
+    function buildBaselineFromCentral(forceReset = true) {
+      if (!familyData) return;
+      const monthStr = monthPicker.value || getLocalMonthStr();
+      const monthExps = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(monthStr));
+
+      const rentLogged = monthExps.filter(e => e.categoryId === 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const profileRent = Number(familyData.monthlyRent ?? familyData.housing?.monthlyRent ?? 0);
+      baseRent = rentLogged > 0 ? rentLogged : profileRent;
+      if (forceReset || adjustedRent === 0 && expenseItemsState.length === 0) {
+        adjustedRent = baseRent;
+      }
+
+      fixedMonthlyTax = Number(familyData.monthlyTax || 0);
+      baseGovAllowance = Number(familyData.monthlyGovAllowance || 0);
+      if (forceReset || memberIncomeState.length === 0) {
+        adjustedGovAllowance = baseGovAllowance;
+      }
+
+      // 彙整本月非租金細項（依 成員 + 項目名稱 + 分類 分組）
+      const dailyExps = monthExps.filter(e => e.categoryId !== 'rent');
+      const grouped = {};
+      dailyExps.forEach(e => {
+        const m = familyData.members.find(x => x.id === e.memberId) || { id: e.memberId || 'family_shared', emoji: '👤', name: '成員' };
+        const catName = CATEGORIES[e.categoryId]?.name || '其他';
+        const itemLabel = (e.item && e.item.trim()) ? e.item.trim() : catName;
+        const key = `${m.id}__${e.categoryId}__${itemLabel}`;
+        if (!grouped[key]) {
+          grouped[key] = {
+            key,
+            memberId: m.id,
+            memberLabel: `${m.emoji} ${m.name}`,
+            categoryId: e.categoryId || 'other',
+            itemName: itemLabel,
+            origAmount: 0
+          };
+        }
+        grouped[key].origAmount += Number(e.amount || 0);
+      });
+
+      let newItems = Object.values(grouped).sort((a, b) => b.origAmount - a.origAmount);
+      if (newItems.length === 0) {
+        const fallbackDaily = Number(familyData.dailyExpenseBudget || 0);
+        if (fallbackDaily > 0) {
+          newItems = [{
+            key: 'family_shared__other__家庭資料中心日常開支基準',
+            memberId: 'family_shared',
+            memberLabel: '🏠 全家共用',
+            categoryId: 'other',
+            itemName: '日常開支（資料中心基準，暫無記帳明細）',
+            origAmount: fallbackDaily
+          }];
+        }
+      }
+
+      if (forceReset || expenseItemsState.length === 0) {
+        expenseItemsState = newItems.map(it => ({ ...it, adjustedAmount: it.origAmount, enabled: true }));
+      } else {
+        // 保留既有調整
+        const prevMap = Object.fromEntries(expenseItemsState.map(x => [x.key, x]));
+        expenseItemsState = newItems.map(it => {
+          const prev = prevMap[it.key];
+          return prev
+            ? { ...it, adjustedAmount: prev.adjustedAmount, enabled: prev.enabled }
+            : { ...it, adjustedAmount: it.origAmount, enabled: true };
+        });
+      }
+
+      const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
+      if (forceReset || memberIncomeState.length === 0) {
+        memberIncomeState = realMembers.map(m => ({
+          id: m.id,
+          label: `${m.emoji} ${m.name}`,
+          origIncome: Number(m.monthlyIncome || 0),
+          adjustedIncome: Number(m.monthlyIncome || 0)
+        }));
+      }
+
+      if (forceReset) {
+        customItemsState = [];
+        document.getElementById('aiResultBanner').classList.add('hidden');
+      }
+
+      renderAllMeetingUI();
+    }
+
+    window.resetAllMeetingAdjustments = function() {
+      adjustedRent = baseRent;
+      adjustedGovAllowance = baseGovAllowance;
+      customItemsState = [];
+      expenseItemsState = expenseItemsState.map(it => ({ ...it, adjustedAmount: it.origAmount, enabled: true }));
+      memberIncomeState = memberIncomeState.map(m => ({ ...m, adjustedIncome: m.origIncome }));
+      document.getElementById('aiResultBanner').classList.add('hidden');
+      document.getElementById('aiEngineBadge').textContent = '已重設為現況';
+      document.getElementById('aiEngineBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+      renderAllMeetingUI();
+    };
+
+    // ==================== 互動調整控制 ====================
+    window.nudgeRent = (delta) => {
+      adjustedRent = Math.max(0, adjustedRent + delta);
+      renderAllMeetingUI();
+    };
+    window.onManualRentAdjust = (val) => {
+      adjustedRent = Math.max(0, Number(val) || 0);
+      updateTotalsAndChart();
+    };
+
+    window.toggleExpenseItem = (idx) => {
+      expenseItemsState[idx].enabled = !expenseItemsState[idx].enabled;
+      renderAllMeetingUI();
+    };
+    window.nudgeExpenseItem = (idx, delta) => {
+      const it = expenseItemsState[idx];
+      it.enabled = true;
+      it.adjustedAmount = Math.max(0, Math.round(it.adjustedAmount + delta));
+      renderAllMeetingUI();
+    };
+    window.scaleExpenseItem = (idx, factor) => {
+      const it = expenseItemsState[idx];
+      it.enabled = true;
+      it.adjustedAmount = Math.max(0, Math.round(it.adjustedAmount * factor));
+      renderAllMeetingUI();
+    };
+    window.setExpenseItemAmount = (idx, val) => {
+      const it = expenseItemsState[idx];
+      it.enabled = true;
+      it.adjustedAmount = Math.max(0, Number(val) || 0);
+      updateTotalsAndChart();
+    };
+
+    window.nudgeMemberIncome = (idx, delta) => {
+      memberIncomeState[idx].adjustedIncome = Math.max(0, memberIncomeState[idx].adjustedIncome + delta);
+      renderAllMeetingUI();
+    };
+    window.setMemberIncome = (idx, val) => {
+      memberIncomeState[idx].adjustedIncome = Math.max(0, Number(val) || 0);
+      updateTotalsAndChart();
+    };
+    window.nudgeGovAllowance = (delta) => {
+      adjustedGovAllowance = Math.max(0, adjustedGovAllowance + delta);
+      renderAllMeetingUI();
+    };
+    window.setGovAllowance = (val) => {
+      adjustedGovAllowance = Math.max(0, Number(val) || 0);
+      updateTotalsAndChart();
+    };
+
+    document.getElementById('customItemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const label = document.getElementById('custLabel').value.trim();
+      const type = document.getElementById('custType').value;
+      const unit = document.getElementById('custUnit').value;
+      const amount = Number(document.getElementById('custAmount').value) || 0;
+      const memberId = document.getElementById('custMember').value;
+      if (!label || amount <= 0) return;
+
+      customItemsState.push({
+        id: 'c_' + Date.now(),
+        label, type, unit, amount, memberId, enabled: true
+      });
+      document.getElementById('custLabel').value = '';
+      document.getElementById('custAmount').value = '';
+      renderAllMeetingUI();
+    });
+
+    window.toggleCustomItem = (id) => {
+      const it = customItemsState.find(x => x.id === id);
+      if (it) it.enabled = !it.enabled;
+      renderAllMeetingUI();
+    };
+    window.removeCustomItem = (id) => {
+      customItemsState = customItemsState.filter(x => x.id !== id);
+      renderAllMeetingUI();
+    };
+
+    // ==================== 渲染所有 UI 與對比數據 ====================
+    function renderAllMeetingUI() {
+      document.getElementById('adjRentInput').value = adjustedRent;
+      document.getElementById('rentOrigLabel').textContent = `原金額：$${baseRent.toLocaleString()}`;
+      document.getElementById('fixedTaxDisplay').textContent = `$${fixedMonthlyTax.toLocaleString()}`;
+      document.getElementById('expenseItemsCountBadge').textContent = `${expenseItemsState.length} 項`;
+
+      const expListEl = document.getElementById('expenseItemsList');
+      if (expenseItemsState.length === 0) {
+        expListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">此月份暫無日常開支細項（可先記帳，或於右方新增共識項目）</p>`;
+      } else {
+        expListEl.innerHTML = expenseItemsState.map((it, idx) => {
+          const cat = CATEGORIES[it.categoryId] || { name: '其他', color: '#64748b' };
+          const eff = it.enabled ? it.adjustedAmount : 0;
+          const diff = eff - it.origAmount;
+          const diffBadge = diff === 0
+            ? ''
+            : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${diff < 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span>`;
+          return `
+            <div class="p-3 rounded-2xl border ${it.enabled ? 'border-slate-200 bg-slate-50/60' : 'border-emerald-200 bg-emerald-50/40'} space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" ${it.enabled ? 'checked' : ''} onchange="toggleExpenseItem(${idx})" class="w-4 h-4 rounded text-teal-600 cursor-pointer shrink-0" title="取消勾選代表省去此項" />
+                  <div class="min-w-0">
+                    <p class="text-xs font-black ${it.enabled ? 'text-slate-800' : 'line-through text-slate-400'} truncate">${it.itemName}</p>
+                    <p class="text-[11px] text-slate-400">${it.memberLabel} · ${cat.name} · 原 $${it.origAmount.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">${diffBadge}</div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="scaleExpenseItem(${idx}, 0.9)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-10%</button>
+                  <button type="button" onclick="nudgeExpenseItem(${idx}, -100)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-100</button>
+                  <button type="button" onclick="nudgeExpenseItem(${idx}, 100)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+100</button>
+                  <button type="button" onclick="toggleExpenseItem(${idx})" class="px-2 py-1 rounded-lg ${it.enabled ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-600 text-white border-emerald-600'} border text-[11px] font-bold">${it.enabled ? '省去此項' : '已省去 ✓'}</button>
+                </div>
+                <input type="number" min="0" step="10" value="${eff}" oninput="setExpenseItemAmount(${idx}, this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const incListEl = document.getElementById('incomeItemsList');
+      incListEl.innerHTML = memberIncomeState.map((m, idx) => {
+        const diff = m.adjustedIncome - m.origIncome;
+        return `
+          <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-black text-slate-800">${m.label} ${diff !== 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${diff > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString()}</span>` : ''}</p>
+              <p class="text-[11px] text-slate-400">原月入：$${m.origIncome.toLocaleString()}</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="nudgeMemberIncome(${idx}, -1000)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-1千</button>
+              <input type="number" min="0" step="500" value="${m.adjustedIncome}" oninput="setMemberIncome(${idx}, this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
+              <button type="button" onclick="nudgeMemberIncome(${idx}, 1000)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+1千</button>
+            </div>
+          </div>
+        `;
+      }).join('') + `
+        <div class="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-black text-emerald-950">🏛️ 政府津貼收入</p>
+            <p class="text-[11px] text-slate-500">原津貼：$${baseGovAllowance.toLocaleString()}</p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="nudgeGovAllowance(-500)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">-500</button>
+            <input type="number" min="0" step="100" value="${adjustedGovAllowance}" oninput="setGovAllowance(this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-right bg-white" />
+            <button type="button" onclick="nudgeGovAllowance(500)" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold hover:bg-slate-100">+500</button>
+          </div>
+        </div>
+      `;
+
+      const custEl = document.getElementById('customItemsList');
+      if (customItemsState.length === 0) {
+        custEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">尚未新增額外假設項目</p>`;
+      } else {
+        custEl.innerHTML = customItemsState.map(c => {
+          const monthlyEq = Math.round(c.amount * toMonthlyMultiplier(c.unit));
+          const m = familyData.members.find(x => x.id === c.memberId) || { emoji: '🏠', name: '全家' };
+          const isPositiveForNet = c.type === 'expense_save' || c.type === 'income_add';
+          const badgeText = c.type === 'expense_save' ? `省 $${monthlyEq.toLocaleString()}/月`
+            : (c.type === 'expense_add' ? `增開支 $${monthlyEq.toLocaleString()}/月`
+            : (c.type === 'income_add' ? `增收入 $${monthlyEq.toLocaleString()}/月` : `減收入 $${monthlyEq.toLocaleString()}/月`));
+          return `
+            <div class="p-2.5 rounded-xl border ${c.enabled ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200 bg-slate-50 opacity-60'} flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" ${c.enabled ? 'checked' : ''} onchange="toggleCustomItem('${c.id}')" class="w-4 h-4 rounded text-teal-600 cursor-pointer" />
+                <div>
+                  <span class="font-bold text-slate-800">${c.label}</span>
+                  <span class="text-[10px] text-slate-500 block">${m.emoji} ${m.name} · ${unitLabel(c.unit)} $${c.amount.toLocaleString()}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-black ${isPositiveForNet ? 'text-emerald-700' : 'text-rose-600'}">${badgeText}</span>
+                <button type="button" onclick="removeCustomItem('${c.id}')" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateTotalsAndChart();
+    }
+
+    function updateTotalsAndChart() {
+      const beforeIncome = memberIncomeState.reduce((s, m) => s + m.origIncome, 0) + baseGovAllowance;
+      const beforeDaily = expenseItemsState.reduce((s, it) => s + it.origAmount, 0);
+      const beforeExpense = baseRent + fixedMonthlyTax + beforeDaily;
+      const beforeNet = beforeIncome - beforeExpense;
+
+      let afterIncome = memberIncomeState.reduce((s, m) => s + m.adjustedIncome, 0) + adjustedGovAllowance;
+      let afterDaily = expenseItemsState.reduce((s, it) => s + (it.enabled ? it.adjustedAmount : 0), 0);
+      let afterExpense = adjustedRent + fixedMonthlyTax + afterDaily;
+
+      customItemsState.filter(c => c.enabled).forEach(c => {
+        const monthlyEq = Math.round(c.amount * toMonthlyMultiplier(c.unit));
+        if (c.type === 'expense_save') afterExpense -= monthlyEq;
+        else if (c.type === 'expense_add') afterExpense += monthlyEq;
+        else if (c.type === 'income_add') afterIncome += monthlyEq;
+        else if (c.type === 'income_reduce') afterIncome -= monthlyEq;
+      });
+      afterExpense = Math.max(0, afterExpense);
+      afterIncome = Math.max(0, afterIncome);
+      const afterNet = afterIncome - afterExpense;
+
+      const dInc = afterIncome - beforeIncome;
+      const dExp = afterExpense - beforeExpense;
+      const dNet = afterNet - beforeNet;
+
+      document.getElementById('cmpAfterIncome').textContent = `$${afterIncome.toLocaleString()}`;
+      document.getElementById('cmpBeforeIncome').textContent = `現況基準：$${beforeIncome.toLocaleString()}`;
+      document.getElementById('cmpDeltaIncome').textContent = dInc === 0 ? '' : `${dInc > 0 ? '+' : ''}$${dInc.toLocaleString()}`;
+      document.getElementById('cmpDeltaIncome').className = `text-xs font-bold ${dInc >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      document.getElementById('cmpAfterExpense').textContent = `$${afterExpense.toLocaleString()}`;
+      document.getElementById('cmpBeforeExpense').textContent = `現況基準：$${beforeExpense.toLocaleString()}`;
+      document.getElementById('cmpDeltaExpense').textContent = dExp === 0 ? '' : `${dExp > 0 ? '+' : ''}$${dExp.toLocaleString()}`;
+      document.getElementById('cmpDeltaExpense').className = `text-xs font-bold ${dExp <= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const netEl = document.getElementById('cmpAfterNet');
+      netEl.textContent = `${afterNet >= 0 ? '+' : '-'}$${Math.abs(afterNet).toLocaleString()}`;
+      netEl.className = `text-2xl font-black ${afterNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('cmpBeforeNet').textContent = `現況基準：${beforeNet >= 0 ? '+' : '-'}$${Math.abs(beforeNet).toLocaleString()}`;
+      document.getElementById('cmpDeltaNet').textContent = dNet === 0 ? '' : `(${dNet > 0 ? '+' : ''}$${dNet.toLocaleString()})`;
+      document.getElementById('cmpDeltaNet').className = `text-xs font-bold ${dNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const yearlyGain = dNet * 12;
+      const fiveYearGain = yearlyGain * 5;
+      // 20年按年利率 4.5% 每月複利滾存估算（年金終值）
+      const r = 0.045 / 12;
+      const n = 20 * 12;
+      const twentyYrRetire = Math.round(dNet * ((Math.pow(1 + r, n) - 1) / r));
+
+      document.getElementById('cmpYearlyGain').textContent = `${yearlyGain >= 0 ? '+' : '-'}$${Math.abs(yearlyGain).toLocaleString()} / 年`;
+      document.getElementById('cmpRetireGain').textContent = `5年累計 ${fiveYearGain >= 0 ? '+' : '-'}$${Math.abs(fiveYearGain).toLocaleString()} · 20年複利(4.5%) ${twentyYrRetire >= 0 ? '+' : '-'}$${Math.abs(twentyYrRetire).toLocaleString()}`;
+
+      if (compareChart) compareChart.destroy();
+      compareChart = new Chart(document.getElementById('meetingCompareChart'), {
+        type: 'bar',
+        data: {
+          labels: ['每月總收入', '每月總開支', '每月淨結餘'],
+          datasets: [
+            {
+              label: '現況基準 (調整前)',
+              data: [beforeIncome, beforeExpense, beforeNet],
+              backgroundColor: '#94a3b8',
+              borderRadius: 8
+            },
+            {
+              label: '會議共識 (調整後)',
+              data: [afterIncome, afterExpense, afterNet],
+              backgroundColor: ['#10b981', '#0284c7', afterNet >= 0 ? '#0d9488' : '#e11d48'],
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { ticks: { callback: v => '$' + v.toLocaleString() } } }
+        }
+      });
+    }
+
+    // ==================== AI 情境引擎：DeepSeek API + 本地規則備援 ====================
+    window.fillAndRunExample = (text) => {
+      document.getElementById('aiPromptInput').value = text;
+      document.getElementById('aiScenarioForm').dispatchEvent(new Event('submit'));
+    };
+
+    document.getElementById('aiScenarioForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const promptText = document.getElementById('aiPromptInput').value.trim();
+      if (!promptText || !familyData) return;
+
+      const btn = document.getElementById('btnRunAiScenario');
+      const badge = document.getElementById('aiEngineBadge');
+      btn.disabled = true;
+      btn.textContent = 'AI 分析中...';
+
+      const context = {
+        members: memberIncomeState.map(m => ({ id: m.id, name: m.label, monthlyIncome: m.origIncome })),
+        expenseItems: expenseItemsState.map(it => ({
+          key: it.key,
+          memberId: it.memberId,
+          memberLabel: it.memberLabel,
+          categoryId: it.categoryId,
+          categoryName: CATEGORIES[it.categoryId]?.name || '其他',
+          itemName: it.itemName,
+          monthlyAmount: it.origAmount
+        })),
+        currentRent: baseRent,
+        monthlyTax: fixedMonthlyTax,
+        govAllowance: baseGovAllowance
+      };
+
+      try {
+        const res = await fetch('/api/meeting-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: promptText, context })
+        });
+        const data = await res.json();
+        if (res.ok && data && data.result) {
+          applyAiResultToState(data.result);
+          badge.textContent = '🤖 DeepSeek AI 分析完成';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+          return;
+        }
+      } catch (err) {
+        console.warn('DeepSeek API 暫時無法連線，切換本地解析引擎:', err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ AI 套用假設';
+      }
+
+      // 本地智慧解析備援
+      const localRes = runLocalScenarioParser(promptText);
+      applyAiResultToState(localRes);
+      badge.textContent = '⚡ 本地解析引擎（未設 DEEPSEEK_API_KEY 時自動備援）';
+      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+    });
+
+    function applyAiResultToState(res) {
+      if (!res) return;
+      if (Array.isArray(res.itemAdjustments)) {
+        res.itemAdjustments.forEach(adj => {
+          const target = expenseItemsState.find(x => x.key === adj.itemKey);
+          if (target) {
+            const val = Math.max(0, Math.round(Number(adj.newMonthlyAmount) || 0));
+            target.adjustedAmount = val;
+            target.enabled = val > 0;
+          }
+        });
+      }
+      if (Array.isArray(res.customItems)) {
+        res.customItems.forEach((c, i) => {
+          if (!c || !c.label || !(Number(c.amount) > 0)) return;
+          customItemsState.push({
+            id: 'ai_' + Date.now() + '_' + i,
+            label: c.label,
+            memberId: c.memberId || 'family_shared',
+            type: c.type || 'expense_save',
+            amount: Number(c.amount),
+            unit: c.unit || 'monthly',
+            enabled: true
+          });
+        });
+      }
+      if (Array.isArray(res.memberIncomeDeltas)) {
+        res.memberIncomeDeltas.forEach(inc => {
+          const m = memberIncomeState.find(x => x.id === inc.memberId);
+          if (m) m.adjustedIncome = Math.max(0, m.adjustedIncome + Number(inc.deltaMonthly || 0));
+        });
+      }
+      if (typeof res.rentDelta === 'number' && res.rentDelta !== 0) {
+        adjustedRent = Math.max(0, adjustedRent + res.rentDelta);
+      }
+      if (typeof res.govAllowanceDelta === 'number' && res.govAllowanceDelta !== 0) {
+        adjustedGovAllowance = Math.max(0, adjustedGovAllowance + res.govAllowanceDelta);
+      }
+
+      const banner = document.getElementById('aiResultBanner');
+      banner.classList.remove('hidden');
+      document.getElementById('aiResultSummary').textContent = `🤖 ${res.summary || '已套用情境調整'}`;
+      document.getElementById('aiResultAdvice').textContent = res.advice || '';
+      renderAllMeetingUI();
+    }
+
+    function runLocalScenarioParser(text) {
+      const clauses = text.split(/[，,、。；;]|同埋|加上|而且|並/).map(s => s.trim()).filter(Boolean);
+      const itemAdjustments = [];
+      const customItems = [];
+      const memberIncomeDeltas = [];
+      let rentDelta = 0;
+      const actions = [];
+
+      clauses.forEach(c => {
+        const unit = /每日|每天|日均|日省/.test(c) ? 'daily' : (/每週|每星期|每個禮拜/.test(c) ? 'weekly' : 'monthly');
+        const pctMatch = c.match(/(\d+(?:\.\d+)?)\s*%/);
+        const numMatch = c.match(/(\d+(?:\.\d+)?)/);
+        const numVal = numMatch ? Number(numMatch[1]) : 0;
+
+        // 找成員
+        const matchedMem = memberIncomeState.find(m => {
+          const pureName = m.label.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim();
+          return pureName && (c.includes(pureName) || (pureName.includes('爸') && c.includes('爸')) || (pureName.includes('媽') && c.includes('媽')));
+        });
+
+        // 收入變動
+        if (/月入|人工|薪|兼職|加班|收入|多賺|賺多/.test(c) && numVal > 0) {
+          const isReduce = /少|減|跌|冇/.test(c);
+          const delta = (isReduce ? -1 : 1) * Math.round(numVal * toMonthlyMultiplier(unit));
+          if (matchedMem) {
+            memberIncomeDeltas.push({ memberId: matchedMem.id, deltaMonthly: delta });
+            actions.push(`${matchedMem.label} 月入 ${delta >= 0 ? '+' : ''}$${delta.toLocaleString()}`);
+          } else {
+            customItems.push({ label: c.slice(0, 18), memberId: 'family_shared', type: isReduce ? 'income_reduce' : 'income_add', amount: numVal, unit });
+            actions.push(c);
+          }
+          return;
+        }
+
+        // 租金變動
+        if (/租/.test(c) && numVal > 0) {
+          const isReduce = /減|少|平|省/.test(c);
+          rentDelta += (isReduce ? -1 : 1) * numVal;
+          actions.push(`租金 ${isReduce ? '-' : '+'}$${numVal}`);
+          return;
+        }
+
+        // 戒除 / 省去某項
+        if (/唔食煙|戒煙|唔飲|戒|取消|省去/.test(c) && !numVal) {
+          const kw = /煙/.test(c) ? '煙' : (/咖啡/.test(c) ? '咖啡' : '');
+          const matchedItem = kw && expenseItemsState.find(it => it.itemName.includes(kw) && (!matchedMem || it.memberId === matchedMem.id));
+          if (matchedItem) {
+            itemAdjustments.push({ itemKey: matchedItem.key, newMonthlyAmount: 0 });
+            actions.push(`省去「${matchedItem.itemName}」($${matchedItem.origAmount.toLocaleString()}/月)`);
+          } else {
+            const est = kw === '煙' ? 1500 : 600;
+            customItems.push({ label: c.replace(/^如果/, ''), memberId: matchedMem ? matchedMem.id : 'family_shared', type: 'expense_save', amount: est, unit: 'monthly' });
+            actions.push(`${c}（估算省 $${est}/月）`);
+          }
+          return;
+        }
+
+        // 百分比省/減開支
+        if (pctMatch && numVal > 0) {
+          const pct = numVal / 100;
+          const isAdd = /加|多|升/.test(c) && !/省|減|少/.test(c);
+          const factor = isAdd ? (1 + pct) : Math.max(0, 1 - pct);
+          const matchedItem = expenseItemsState.find(it => c.includes(it.itemName) || (/水電|煤|電費/.test(c) && it.categoryId === 'housing') || (/食|飯|菜/.test(c) && it.categoryId === 'food'));
+          if (matchedItem) {
+            const nextVal = Math.round(matchedItem.origAmount * factor);
+            itemAdjustments.push({ itemKey: matchedItem.key, newMonthlyAmount: nextVal });
+            actions.push(`${matchedItem.itemName} 調整為 $${nextVal.toLocaleString()}/月`);
+            return;
+          }
+        }
+
+        // 金額省/減/加開支
+        if (numVal > 0) {
+          const isAdd = /加|多花|多用|增加/.test(c) && !/用少|少用|省|減|慳/.test(c);
+          customItems.push({
+            label: c.replace(/^如果/, '').slice(0, 22),
+            memberId: matchedMem ? matchedMem.id : 'family_shared',
+            type: isAdd ? 'expense_add' : 'expense_save',
+            amount: numVal,
+            unit
+          });
+          actions.push(`${c}（每月約 $${Math.round(numVal * toMonthlyMultiplier(unit)).toLocaleString()}）`);
+        }
+      });
+
+      return {
+        summary: actions.length ? `已套用：${actions.join('；')}` : '未能識別具體金額或項目，您可直接於下方列表微調或輸入更具體金額。',
+        advice: '建議家人先從最容易執行的小習慣開始（例如每日省下零碎消費），並每月於會議檢視實際結餘變化。',
+        itemAdjustments, customItems, memberIncomeDeltas, rentDelta, govAllowanceDelta: 0
+      };
+    }
+
+    // ==================== 會議共識儲存 ====================
+    window.saveCurrentMeetingPlan = function() {
+      if (!familyData) return;
+      const title = prompt("請為這次家庭理財會議共識命名（例如：2026年12月省錢共識）：", `${monthPicker.value} 家庭會議共識`);
+      if (!title || !title.trim()) return;
+
+      const afterNetText = document.getElementById('cmpAfterNet').textContent;
+      const yearlyGainText = document.getElementById('cmpYearlyGain').textContent;
+
+      window.parent.postMessage({
+        type: 'SAVE_MEETING_PLAN',
+        payload: {
+          id: 'mp_' + Date.now(),
+          title: title.trim(),
+          monthStr: monthPicker.value,
+          summary: `${afterNetText}（年效應 ${yearlyGainText}）`,
+          createdAt: new Date().toISOString().split('T')[0]
+        }
+      }, '*');
+    };
+
+    function renderSavedPlans() {
+      const plans = familyData?.meetingPlans || [];
+      const box = document.getElementById('savedPlansContainer');
+      const list = document.getElementById('savedPlansList');
+      if (!plans.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = plans.slice().reverse().map(p => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-black text-slate-800">${p.title}</p>
+            <p class="text-[11px] text-slate-500">基準月份：${p.monthStr} · 紀錄日：${p.createdAt}</p>
+          </div>
+          <span class="font-black text-teal-700">${p.summary}</span>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
