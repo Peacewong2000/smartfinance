@@ -256,8 +256,8 @@
         </button>
       </div>
 
-      <!-- 2. 四大核心計分指標卡 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 2. 五大核心工具指標卡 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         <!-- 指標卡 1：連續記帳天數 -->
         <div onclick="switchHubApp('budget')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-teal-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
           <div>
@@ -334,6 +334,26 @@
           </div>
           <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
             <span>開啟 NVC 溝通助手</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+
+        <!-- 指標卡 5：家庭理財會議 -->
+        <div onclick="switchHubApp('meeting')" class="group bg-white rounded-3xl p-5 card-shadow border border-transparent hover:border-teal-600/40 cursor-pointer transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl">🗣️</span>
+              <span id="kpiMeetingBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">共議模擬</span>
+            </div>
+            <p class="text-xs font-bold text-slate-400">家庭理財會議</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="kpiMeetingCount" class="text-3xl font-black text-slate-800">0</span>
+              <span class="text-sm font-bold text-slate-500">項共識</span>
+            </div>
+            <p id="kpiMeetingSub" class="text-[11px] text-slate-500 mt-2">點擊與家人模擬收支調整</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-teal-700">
+            <span>進入家庭理財會議</span>
             <span class="group-hover:translate-x-1 transition-transform">→</span>
           </div>
         </div>
@@ -1184,6 +1204,21 @@
       } else {
         document.getElementById('kpiNvcLatestScore').textContent = "--";
         document.getElementById('kpiNvcSub').textContent = "個人最高：-- 分（尚未練習）";
+      }
+
+      // 4.5 家庭理財會議共識
+      const plans = familyData?.meetingPlans || [];
+      const meetCountEl = document.getElementById('kpiMeetingCount');
+      const meetBadgeEl = document.getElementById('kpiMeetingBadge');
+      const meetSubEl = document.getElementById('kpiMeetingSub');
+      if (meetCountEl) meetCountEl.textContent = plans.length;
+      if (plans.length > 0) {
+        const latest = plans[plans.length - 1];
+        if (meetBadgeEl) meetBadgeEl.textContent = '已有共識';
+        if (meetSubEl) meetSubEl.textContent = `${latest.title} (${latest.createdAt || ''})`;
+      } else {
+        if (meetBadgeEl) meetBadgeEl.textContent = '共議模擬';
+        if (meetSubEl) meetSubEl.textContent = '點擊與家人模擬收支調整';
       }
 
       // 5. 家庭理財與溝通總指數 (滿分 100)

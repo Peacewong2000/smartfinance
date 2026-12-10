@@ -80,14 +80,7 @@
       </div>
     </div>
 
-    <!-- 3 大分頁切換 -->
-    <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-200/70 rounded-2xl">
-      <button type="button" onclick="switchMeetingTab('adjust')" id="mtab-adjust" class="meeting-tab-btn py-2.5 rounded-xl text-xs font-bold tab-active transition">🎛️ 收支調整工具</button>
-      <button type="button" onclick="switchMeetingTab('impact')" id="mtab-impact" class="meeting-tab-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📊 收支與長遠後果</button>
-      <button type="button" onclick="switchMeetingTab('breakdown')" id="mtab-breakdown" class="meeting-tab-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">🥧 分類與成員佔比</button>
-    </div>
-
-    <!-- ==================== 分頁 1：收支調整工具（大細項切換 + ±10% + 底部 AI） ==================== -->
+    <!-- ==================== 收支調整工具（大項展開細項 + ±10% + 底部 AI） ==================== -->
     <div id="mpanel-adjust" class="space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- 左：開支調整（支援大項 / 細項切換） -->
@@ -193,68 +186,64 @@
         </div>
       </div>
 
-      <!-- 儲存會議共識紀錄 -->
-      <div class="bg-white rounded-3xl p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <!-- ==================== 同頁即時「📊 調整後果分析」（4 個按鈕切換視角） ==================== -->
+    <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
         <div>
-          <h4 class="text-sm font-black text-slate-800">💾 家庭理財會議共識存檔</h4>
-          <p class="text-xs text-slate-500">可將本次討論出的調整組合儲存至雲端，方便下次會議查閱</p>
+          <h3 class="text-base font-black text-slate-800">📊 調整後果分析（同頁即時連動）</h3>
+          <p class="text-xs text-slate-500">上方任何加減調整或 AI 模擬，都會即時反映於下方各視角</p>
         </div>
-        <button type="button" onclick="saveCurrentMeetingPlan()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
-          ☁️ 儲存本次會議共識
-        </button>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70">
+          <button type="button" onclick="switchConsequenceView('chart')" id="cbtn-chart" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold tab-active transition">📈 收支佈局對比</button>
+          <button type="button" onclick="switchConsequenceView('table')" id="cbtn-table" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📋 收支結構明細</button>
+          <button type="button" onclick="switchConsequenceView('cat')" id="cbtn-cat" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📊 各大類佔比</button>
+          <button type="button" onclick="switchConsequenceView('mem')" id="cbtn-mem" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">👥 各成員佔比</button>
+        </div>
       </div>
 
-      <div id="savedPlansContainer" class="hidden bg-white rounded-3xl p-5 card-shadow space-y-2.5">
-        <h4 class="text-sm font-black text-slate-800">📂 過往會議共識紀錄</h4>
-        <div id="savedPlansList" class="space-y-2"></div>
-      </div>
-    </div>
-
-    <!-- ==================== 分頁 2：收支與長遠後果 ==================== -->
-    <div id="mpanel-impact" class="hidden space-y-5">
-      <div class="bg-white rounded-3xl p-5 card-shadow">
-        <div class="mb-3">
-          <h3 class="text-base font-black text-slate-800">📈 會議調整前後・家庭收支佈局對比</h3>
-          <p class="text-xs text-slate-500">直觀比較「現況基準」與「會議共識調整後」的總收入、總開支及每月淨結餘</p>
-        </div>
+      <!-- 視角 1：收支佈局對比圖 -->
+      <div id="cview-chart" class="space-y-2">
         <div class="h-64 w-full">
           <canvas id="meetingCompareChart"></canvas>
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl p-5 card-shadow space-y-3">
-        <h3 class="text-base font-black text-slate-800">📋 調整前後收支結構明細表</h3>
+      <!-- 視角 2：收支結構明細表 -->
+      <div id="cview-table" class="hidden space-y-2">
         <div id="impactComparisonTable" class="divide-y divide-slate-100 text-xs"></div>
+      </div>
+
+      <!-- 視角 3：各大類開支佔比變化 -->
+      <div id="cview-cat" class="hidden space-y-4">
+        <div class="h-56 w-full">
+          <canvas id="catCompareChart"></canvas>
+        </div>
+        <div id="catShareList" class="space-y-2.5 text-xs pt-2 border-t border-slate-100"></div>
+      </div>
+
+      <!-- 視角 4：各成員開支佔比變化 -->
+      <div id="cview-mem" class="hidden space-y-4">
+        <div class="h-56 w-full">
+          <canvas id="memCompareChart"></canvas>
+        </div>
+        <div id="memShareList" class="space-y-2.5 text-xs pt-2 border-t border-slate-100"></div>
       </div>
     </div>
 
-    <!-- ==================== 分頁 3：分類與成員佔比變化 ==================== -->
-    <div id="mpanel-breakdown" class="hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- 各大類開支佔比變化 -->
-        <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
-          <div>
-            <h3 class="text-base font-black text-slate-800">📊 各開支大類佔比變化（調整前 vs 調整後）</h3>
-            <p class="text-xs text-slate-500">檢視調整後各大類開支金額及佔總開支百分比的變化</p>
-          </div>
-          <div class="h-56 w-full">
-            <canvas id="catCompareChart"></canvas>
-          </div>
-          <div id="catShareList" class="space-y-2.5 text-xs pt-2 border-t border-slate-100"></div>
-        </div>
-
-        <!-- 各成員開支佔比變化 -->
-        <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
-          <div>
-            <h3 class="text-base font-black text-slate-800">👥 各成員開支佔比變化（調整前 vs 調整後）</h3>
-            <p class="text-xs text-slate-500">檢視每位家庭成員的開支貢獻度與節省幅度的改變</p>
-          </div>
-          <div class="h-56 w-full">
-            <canvas id="memCompareChart"></canvas>
-          </div>
-          <div id="memShareList" class="space-y-2.5 text-xs pt-2 border-t border-slate-100"></div>
-        </div>
+    <!-- 儲存會議共識紀錄 -->
+    <div class="bg-white rounded-3xl p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h4 class="text-sm font-black text-slate-800">💾 家庭理財會議共識存檔</h4>
+        <p class="text-xs text-slate-500">可將本次討論出的調整組合儲存至雲端，方便下次會議查閱</p>
       </div>
+      <button type="button" onclick="saveCurrentMeetingPlan()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
+        ☁️ 儲存本次會議共識
+      </button>
+    </div>
+
+    <div id="savedPlansContainer" class="hidden bg-white rounded-3xl p-5 card-shadow space-y-2.5">
+      <h4 class="text-sm font-black text-slate-800">📂 過往會議共識紀錄</h4>
+      <div id="savedPlansList" class="space-y-2"></div>
     </div>
   </section>
 
@@ -277,7 +266,7 @@
     let catCompareChart = null;
     let memCompareChart = null;
 
-    let activeTab = 'adjust';
+    let activeConsequenceView = 'chart';
     let expandedCategories = new Set();
 
     // 會議模擬狀態
@@ -319,12 +308,12 @@
       return Math.max(0, Math.round(currentVal * (1 + pctDelta)));
     }
 
-    window.switchMeetingTab = function(tab) {
-      activeTab = tab;
-      ['adjust', 'impact', 'breakdown'].forEach(t => {
-        document.getElementById(`mpanel-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById(`mtab-${t}`);
-        if (t === tab) {
+    window.switchConsequenceView = function(view) {
+      activeConsequenceView = view;
+      ['chart', 'table', 'cat', 'mem'].forEach(v => {
+        document.getElementById(`cview-${v}`).classList.toggle('hidden', v !== view);
+        const btn = document.getElementById(`cbtn-${v}`);
+        if (v === view) {
           btn.classList.add('tab-active');
           btn.classList.remove('text-slate-600');
         } else {
@@ -332,9 +321,16 @@
           btn.classList.add('text-slate-600');
         }
       });
-      if (tab === 'impact') renderImpactTab();
-      if (tab === 'breakdown') renderBreakdownTab();
+      renderActiveConsequenceView();
     };
+
+    function renderActiveConsequenceView() {
+      if (activeConsequenceView === 'chart' || activeConsequenceView === 'table') {
+        renderImpactTab();
+      } else {
+        renderBreakdownTab();
+      }
+    }
 
     window.toggleCategoryExpand = function(cid) {
       if (expandedCategories.has(cid)) expandedCategories.delete(cid);
@@ -780,8 +776,7 @@
       document.getElementById('cmpYearlyGain').textContent = `${yearlyGain >= 0 ? '+' : '-'}$${Math.abs(yearlyGain).toLocaleString()} / 年`;
       document.getElementById('cmpRetireGain').textContent = `5年累計 ${fiveYearGain >= 0 ? '+' : '-'}$${Math.abs(fiveYearGain).toLocaleString()} · 20年複利(4.5%) ${twentyYrRetire >= 0 ? '+' : '-'}$${Math.abs(twentyYrRetire).toLocaleString()}`;
 
-      if (activeTab === 'impact') renderImpactTab();
-      if (activeTab === 'breakdown') renderBreakdownTab();
+      renderActiveConsequenceView();
     }
 
     // ==================== 分頁 2：收支與長遠後果 ====================
