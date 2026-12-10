@@ -114,6 +114,20 @@
 
     <!-- 子分頁 2：一日一結（只顯示當日數據） -->
     <div id="bpanel-daily" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-black text-slate-800">一日一結・批量快速補入</h3>
+            <p class="text-xs text-slate-500">睡前或結算當日帳目時，一次過補齊當日多筆開支，儲存後自動同步雲端</p>
+          </div>
+          <button type="button" onclick="addBatchRow('daily')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100">+ 增加一列</button>
+        </div>
+        <div id="dailyBatchRowsContainer" class="space-y-2"></div>
+        <button type="button" onclick="submitBatchExpenses('daily')" class="px-6 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-sm">
+          批量寫入雲端帳本
+        </button>
+      </div>
+
       <div class="bg-white rounded-3xl p-5 card-shadow">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
@@ -151,10 +165,10 @@
             <h3 class="text-base font-black text-slate-800">一週一結・批量快速補入</h3>
             <p class="text-xs text-slate-500">週末一次過補齊忘記記錄的零碎開支，儲存後自動同步雲端</p>
           </div>
-          <button type="button" onclick="addBatchRow()" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100">+ 增加一列</button>
+          <button type="button" onclick="addBatchRow('weekly')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100">+ 增加一列</button>
         </div>
         <div id="batchRowsContainer" class="space-y-2"></div>
-        <button type="button" onclick="submitBatchExpenses()" class="px-6 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-sm">
+        <button type="button" onclick="submitBatchExpenses('weekly')" class="px-6 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-sm">
           批量寫入雲端帳本
         </button>
       </div>
@@ -356,7 +370,8 @@
       ).join('');
 
       if (!batchInitialized) {
-        initBatchRows();
+        initBatchRows('daily');
+        initBatchRows('weekly');
         batchInitialized = true;
       }
     }
@@ -418,7 +433,11 @@
 
     // ==================== 渲染所有家計通視圖 ====================
     document.getElementById('budgetMonthFilter').addEventListener('change', renderAllBudgetViews);
-    document.getElementById('dailyDatePicker').addEventListener('change', renderAllBudgetViews);
+    document.getElementById('dailyDatePicker').addEventListener('change', () => {
+      const picked = document.getElementById('dailyDatePicker').value || todayISO;
+      document.querySelectorAll('#dailyBatchRowsContainer .b-date').forEach(el => { el.value = picked; });
+      renderAllBudgetViews();
+    });
 
     function renderAllBudgetViews() {
       if (!familyData) return;
@@ -732,23 +751,31 @@
       });
     }
 
-    // ==================== 週結批量補入 ====================
-    function initBatchRows() {
-      const container = document.getElementById('batchRowsContainer');
-      if (!container || !familyData) return;
-      container.innerHTML = "";
-      for (let i = 0; i < 3; i++) window.addBatchRow();
+    // ==================== 日結 / 週結共用批量補入 ====================
+    function getBatchContainerId(scope) {
+      return scope === 'daily' ? 'dailyBatchRowsContainer' : 'batchRowsContainer';
     }
 
-    window.addBatchRow = function() {
-      const container = document.getElementById('batchRowsContainer');
+    function initBatchRows(scope = 'weekly') {
+      const container = document.getElementById(getBatchContainerId(scope));
+      if (!container || !familyData) return;
+      container.innerHTML = "";
+      for (let i = 0; i < 3; i++) window.addBatchRow(scope);
+    }
+
+    window.addBatchRow = function(scope = 'weekly') {
+      const container = document.getElementById(getBatchContainerId(scope));
+      if (!container || !familyData) return;
+      const defaultDate = scope === 'daily'
+        ? (document.getElementById('dailyDatePicker')?.value || todayISO)
+        : todayISO;
       const memberOpts = familyData.members.map(m =>
         `<option value="${m.id}" ${m.id === 'family_shared' ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
       ).join('');
       const row = document.createElement('div');
       row.className = "grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 batch-row";
       row.innerHTML = `
-        <input type="date" value="${todayISO}" class="b-date px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+        <input type="date" value="${defaultDate}" class="b-date px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
         <select class="b-mem px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">${memberOpts}</select>
         <select class="b-cat px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
           <option value="rent">🏠 租金開支</option>
@@ -766,8 +793,10 @@
       container.appendChild(row);
     };
 
-    window.submitBatchExpenses = function() {
-      const rows = document.querySelectorAll('.batch-row');
+    window.submitBatchExpenses = function(scope = 'weekly') {
+      const container = document.getElementById(getBatchContainerId(scope));
+      if (!container) return;
+      const rows = container.querySelectorAll('.batch-row');
       const items = [];
       for (const r of rows) {
         const amt = Number(r.querySelector('.b-amt').value);
@@ -786,7 +815,7 @@
       if (items.length > 0) {
         window.parent.postMessage({ type: 'BUDGET_BATCH_ADD', payload: items }, '*');
         alert(`已成功批量寫入 ${items.length} 筆開支至雲端帳本！`);
-        initBatchRows();
+        initBatchRows(scope);
       }
     };
 
