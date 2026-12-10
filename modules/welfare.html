@@ -125,6 +125,16 @@
 
   <!-- ==================== PAGE 1: INPUT ==================== -->
   <div id="page-input" class="page active">
+    <div id="centralImportSummary" class="card" style="background: #f0fdfa; border-color: #99f6e4; display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="font-size: 0.85rem; color: #134e4a;">
+          <strong>📡 已由「家庭資料中心」導入基準數據：</strong>
+          <span id="centralImportText"></span>
+        </div>
+        <button type="button" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.82rem;" onclick="window.parent.resetWelfareFromCentral()">🔄 重新由家庭資料中心導入</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>1. 家庭成員列表（可隨意修改測試，不影響中央檔案）</span>
@@ -668,9 +678,20 @@
         renderMembers();
         if (forceReset) goToInput();
 
+        const totalInc = members.reduce((s, m) => s + Number(m.monthlyIncome || 0), 0);
+        const totalHrs = members.reduce((s, m) => s + Number(m.monthlyWorkHours || 0), 0);
+        const rentVal = Number(source.monthlyRent || 0);
+        const expVal = Number((baseline && baseline.householdTotalExpense) || rentVal);
+        const importBox = document.getElementById('centralImportSummary');
+        const importText = document.getElementById('centralImportText');
+        if (importBox && importText) {
+          importBox.style.display = 'block';
+          importText.textContent = `成員總月入 HK$${totalInc.toLocaleString()} ｜ 總工時 ${totalHrs} 小時/月 ｜ 租金支出 HK$${rentVal.toLocaleString()}（家庭月總開支參考 HK$${expVal.toLocaleString()}）`;
+        }
+
         banner.textContent = (!forceReset && savedOverride)
-          ? "📂 已載入上次儲存的獨立試算版本（點擊上方可還原為中央檔案）"
-          : "✅ 已自動匯入「家庭資料中心」最新全戶基準資料";
+          ? "📂 已載入上次儲存的獨立試算版本（點擊下方可還原為中央檔案）"
+          : "✅ 已自動匯入「家庭資料中心」收入、支出及工時等基準資料";
       }
     } else if (msg.type === 'REQUEST_WELFARE_DATA') {
       window.parent.postMessage({

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>家計通・家庭收支與多月預算追蹤</title>
+  <title>家計通・家庭記帳與收支分析</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -21,8 +21,21 @@
 <body class="min-h-screen pb-12">
 
   <section class="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-5">
-    <!-- 頂部核心控制列：以家庭為單位（預設） / 僅看個人經手篩選 -->
-    <div class="bg-white rounded-3xl p-4 sm:p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <!-- 子分頁切換：即時記帳 / 一日一結 / 一週一結 / 月結與多月追蹤 -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="grid grid-cols-4 gap-1.5 p-1.5 bg-slate-200/70 rounded-2xl flex-1">
+        <button onclick="switchBudgetSubTab('add')" id="bsub-add" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold tab-active transition">✍️ 即時記帳</button>
+        <button onclick="switchBudgetSubTab('daily')" id="bsub-daily" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📅 一日一結</button>
+        <button onclick="switchBudgetSubTab('weekly')" id="bsub-weekly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">🗓️ 一週一結</button>
+        <button onclick="switchBudgetSubTab('monthly')" id="bsub-monthly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📊 月結與分析</button>
+      </div>
+      <button onclick="requestOpenCentralProfile()" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shrink-0 shadow-xs">
+        📋 家庭資料中心
+      </button>
+    </div>
+
+    <!-- 檢視範圍控制列（僅在日結 / 週結 / 月結顯示，即時記帳保持乾淨） -->
+    <div id="scopeControlBar" class="hidden bg-white rounded-3xl p-4 sm:p-5 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <span class="text-xs font-bold text-slate-400 block mb-1">帳目檢視範圍（開支以家庭為單位）</span>
         <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80">
@@ -35,52 +48,19 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div id="monthFilterBox" class="hidden flex items-center gap-3">
         <div>
           <label class="block text-[11px] font-bold text-slate-400">統計基準月份</label>
           <input type="month" id="budgetMonthFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50" />
         </div>
-        <button onclick="requestOpenCentralProfile()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 mt-4">
-          📋 成員/預算設定
-        </button>
       </div>
-    </div>
-
-    <!-- 總覽數據卡 (3 張核心指標卡：以家庭為單位) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-      <div class="bg-white rounded-2xl p-4 card-shadow">
-        <p id="statTotalLabel" class="text-xs text-slate-400 font-bold mb-1">本月家庭總開支</p>
-        <p id="statTotalAmount" class="text-2xl font-black text-slate-800">$0</p>
-        <p id="statTotalSub" class="text-[11px] text-slate-400 mt-1">租金 $0 · 稅 $0 · 日常 $0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 card-shadow">
-        <div class="flex items-center justify-between gap-1 mb-1">
-          <p class="text-xs text-slate-400 font-bold">家庭月度總預算</p>
-          <span id="budgetModeTag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表</span>
-        </div>
-        <p id="statBudgetAmount" class="text-2xl font-black text-teal-700">$25,000</p>
-        <p id="statBudgetSub" class="text-[11px] text-slate-400 mt-1">租 $0 + 稅 $0 + 日常 $25,000</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 card-shadow">
-        <p class="text-xs text-slate-400 font-bold mb-1">全家本月剩餘預算</p>
-        <p id="statRemainingAmount" class="text-2xl font-black text-emerald-600">$25,000</p>
-        <p id="statIncomeSub" class="text-[11px] text-slate-400 mt-1">家庭總收入 $0（含政府津貼 $0）</p>
-      </div>
-    </div>
-
-    <!-- 子分頁切換：即時記帳 / 一日一結 / 一週一結 / 月結與多月追蹤 -->
-    <div class="grid grid-cols-4 gap-1.5 p-1.5 bg-slate-200/70 rounded-2xl">
-      <button onclick="switchBudgetSubTab('add')" id="bsub-add" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold tab-active transition">✍️ 即時記帳</button>
-      <button onclick="switchBudgetSubTab('daily')" id="bsub-daily" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📅 一日一結</button>
-      <button onclick="switchBudgetSubTab('weekly')" id="bsub-weekly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">🗓️ 一週一結</button>
-      <button onclick="switchBudgetSubTab('monthly')" id="bsub-monthly" class="budget-sub-btn py-2.5 rounded-xl text-xs font-bold text-slate-600 transition">📊 月結與多月追蹤</button>
     </div>
 
     <!-- 子分頁 1：即時記帳 -->
     <div id="bpanel-add" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-base font-black text-slate-800">新增一筆開支（即時同步至雲端）</h3>
-        <span class="text-[11px] text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full font-bold">開支數據將自動供退休規劃器參考</span>
+        <h3 class="text-base font-black text-slate-800">✍️ 新增一筆開支（即時同步至雲端）</h3>
+        <span class="text-[11px] text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full font-bold">完整記帳後可於「月結」導入家庭資料中心</span>
       </div>
       <form id="addExpenseForm" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -132,15 +112,21 @@
       </form>
     </div>
 
-    <!-- 子分頁 2：一日一結（預設已確認勾選 + 雙維度佔比） -->
+    <!-- 子分頁 2：一日一結（只顯示當日數據） -->
     <div id="bpanel-daily" class="hidden space-y-4">
       <div class="bg-white rounded-3xl p-5 card-shadow">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="text-base font-black text-slate-800">一日一結核對清單</h3>
-            <p class="text-xs text-slate-500">預設已確認（已剔選），點擊可切換核對狀態</p>
+            <p class="text-xs text-slate-500">只列出選定日期之開支明細與佔比；點擊核對框可切換狀態</p>
           </div>
-          <input type="date" id="dailyDatePicker" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <span class="block text-[10px] font-bold text-slate-400">當日開支合共</span>
+              <span id="dailyTotalAmount" class="text-base font-black text-teal-800">$0</span>
+            </div>
+            <input type="date" id="dailyDatePicker" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+          </div>
         </div>
         <div id="dailyExpenseList" class="divide-y divide-slate-100"></div>
       </div>
@@ -173,6 +159,14 @@
         </button>
       </div>
 
+      <div class="bg-white rounded-3xl p-4 sm:p-5 card-shadow flex items-center justify-between">
+        <div>
+          <h4 class="text-sm font-black text-slate-800">🗓️ 近 7 天開支小計</h4>
+          <p class="text-[11px] text-slate-500">僅統計最近 7 日之記帳數據</p>
+        </div>
+        <span id="weeklyTotalAmount" class="text-xl font-black text-teal-800">$0</span>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-3xl p-5 card-shadow">
           <h4 class="text-sm font-black text-slate-800 mb-3">📊 近 7 天各大類佔比</h4>
@@ -187,16 +181,40 @@
 
     <!-- 子分頁 4：月結分析與多月開支追蹤圖 -->
     <div id="bpanel-monthly" class="hidden space-y-4">
-      <!-- 指定月份：家庭月收支總表（含租金、稅、日常開支及政府津貼） -->
+      <!-- 總體月結數據卡（僅於月結列出，不設總預算概念） -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <p class="text-xs text-slate-400 font-bold mb-1">本月家庭總收入</p>
+          <p id="statIncomeAmount" class="text-2xl font-black text-emerald-700">$0</p>
+          <p id="statIncomeSub" class="text-[11px] text-slate-400 mt-1">成員月入 $0 · 津貼 $0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <p id="statTotalLabel" class="text-xs text-slate-400 font-bold mb-1">本月家庭總開支</p>
+          <p id="statTotalAmount" class="text-2xl font-black text-slate-800">$0</p>
+          <p id="statTotalSub" class="text-[11px] text-slate-400 mt-1">租金 $0 · 稅 $0 · 日常 $0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <p class="text-xs text-slate-400 font-bold mb-1">本月家庭淨結餘</p>
+          <p id="statRemainingAmount" class="text-2xl font-black text-emerald-600">$0</p>
+          <p id="statNetSub" class="text-[11px] text-slate-400 mt-1">總收入減總開支（供退休規劃參考）</p>
+        </div>
+      </div>
+
+      <!-- 指定月份：家庭月收支總表（含租金、年稅÷12、日常開支及政府津貼） -->
       <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 class="text-base font-black text-slate-800">📋 每月家庭收支總表（<span id="monthlyStatementTitle">本月</span>）</h4>
-            <p class="text-xs text-slate-500">以家庭為單位：總收入（成員月入＋政府津貼）對比總開支（租金＋稅＋日常開支）</p>
+            <p class="text-xs text-slate-500">以家庭為單位：總收入（成員月入＋政府津貼）對比總開支（租金＋年稅÷12＋日常開支）</p>
           </div>
-          <button type="button" id="btnQuickLogRent" onclick="quickLogMonthRent()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition">
-            ＋ 登記本月租金開支
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnQuickLogRent" onclick="quickLogMonthRent()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold transition">
+              ＋ 登記本月租金開支
+            </button>
+            <button type="button" onclick="importMonthToCentralProfile()" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs transition">
+              📥 導入此月開支至家庭資料中心
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -231,8 +249,8 @@
             </div>
             <div class="flex items-center justify-between text-slate-700">
               <span class="flex items-center gap-1.5">
-                <span>🏛️ 每月稅項</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">家庭基準</span>
+                <span>🏛️ 每月平均稅項</span>
+                <span id="msTaxSourceTag" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600">年稅 ÷ 12</span>
               </span>
               <span id="msTaxAmount" class="font-bold">$0</span>
             </div>
@@ -255,8 +273,8 @@
       <div class="bg-white rounded-3xl p-5 card-shadow">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h4 class="text-base font-black text-slate-800">📈 多月開支追蹤圖（近 6 個月走勢對比）</h4>
-            <p class="text-xs text-slate-500">追蹤每月日常開支與租金開支變化，並與家庭月度總預算基準線比較</p>
+            <h4 class="text-base font-black text-slate-800">📈 多月收支追蹤圖（近 6 個月走勢對比）</h4>
+            <p class="text-xs text-slate-500">追蹤每月日常開支、租金及按月折算稅項，並與家庭每月總收入對比</p>
           </div>
           <span id="multiMonthScopeTag" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">🏠 家庭整體視角</span>
         </div>
@@ -413,34 +431,20 @@
       const monthDailyLogged = monthAllFamily.filter(e => e.categoryId !== 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
 
       const profileRent = Number(familyData.monthlyRent ?? familyData.housing?.monthlyRent ?? 0);
-      const profileTax = Number(familyData.monthlyTax || 0);
-      const profileDaily = Number(familyData.dailyExpenseBudget ?? Math.max(0, Number(familyData.monthlyBudget || 25000) - profileRent - profileTax));
-      const budget = profileRent + profileTax + profileDaily;
+      const profileAnnualTax = familyData.annualTax !== undefined ? Number(familyData.annualTax || 0) : Number(familyData.monthlyTax || 0) * 12;
+      const profileTax = familyData.annualTax !== undefined ? Math.round(profileAnnualTax / 12) : Number(familyData.monthlyTax || 0);
 
       const effectiveMonthRent = monthRentLogged > 0 ? monthRentLogged : profileRent;
       const familyTotalWithFixed = effectiveMonthRent + profileTax + monthDailyLogged;
       const scopedSum = monthScoped.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
-      const remaining = budget - familyTotalWithFixed;
 
       const memberIncome = Number(familyData.memberMonthlyIncome ?? (familyData.members || []).filter(m => m.id !== 'family_shared').reduce((s, m) => s + Number(m.monthlyIncome || 0), 0));
       const govAllowance = Number(familyData.monthlyGovAllowance || 0);
       const totalIncome = memberIncome + govAllowance;
+      const net = totalIncome - familyTotalWithFixed;
 
-      const modeTag = document.getElementById('budgetModeTag');
-      if (modeTag) {
-        const isAllManual = familyData.budgetMode === 'manual' && familyData.rentMode === 'manual';
-        const isMixed = (familyData.budgetMode === 'manual') !== (familyData.rentMode === 'manual');
-        if (isAllManual) {
-          modeTag.textContent = '✏️ 自行填寫';
-          modeTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-        } else if (isMixed) {
-          modeTag.textContent = '🔀 部分跟隨';
-          modeTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700';
-        } else {
-          modeTag.textContent = '🔄 跟隨收支表';
-          modeTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700';
-        }
-      }
+      document.getElementById('statIncomeAmount').textContent = `$${totalIncome.toLocaleString()}`;
+      document.getElementById('statIncomeSub').textContent = `成員月入 $${memberIncome.toLocaleString()} · 政府津貼 $${govAllowance.toLocaleString()}`;
 
       if (viewScope === 'family') {
         document.getElementById('statTotalLabel').textContent = '本月家庭總開支';
@@ -452,13 +456,10 @@
         document.getElementById('statTotalSub').textContent = `全戶總開支（含租及稅）：$${familyTotalWithFixed.toLocaleString()}`;
       }
 
-      document.getElementById('statBudgetAmount').textContent = `$${budget.toLocaleString()}`;
-      document.getElementById('statBudgetSub').textContent = `租 $${profileRent.toLocaleString()} + 稅 $${profileTax.toLocaleString()} + 日常 $${profileDaily.toLocaleString()}`;
-
       const remEl = document.getElementById('statRemainingAmount');
-      remEl.textContent = `$${remaining.toLocaleString()}`;
-      remEl.className = `text-2xl font-black ${remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-      document.getElementById('statIncomeSub').textContent = `家庭總收入 $${totalIncome.toLocaleString()}（含政府津貼 $${govAllowance.toLocaleString()}）`;
+      remEl.textContent = `${net >= 0 ? '+' : '-'}$${Math.abs(net).toLocaleString()}`;
+      remEl.className = `text-2xl font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('statNetSub').textContent = net >= 0 ? '本月收支有盈餘（可供儲蓄及退休推算）' : '本月入不敷支（建議檢視開支明細）';
 
       // 更新月結家庭收支總表
       document.getElementById('monthlyStatementTitle').textContent = monthStr;
@@ -472,23 +473,49 @@
         rentTag.textContent = '收支表實記';
         rentTag.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-100 text-teal-700';
       } else if (profileRent > 0) {
-        rentTag.textContent = '家庭基準預估';
+        rentTag.textContent = '家庭資料中心基準';
         rentTag.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700';
       } else {
         rentTag.textContent = '自置/免租';
         rentTag.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500';
       }
       document.getElementById('msTaxAmount').textContent = `$${profileTax.toLocaleString()}`;
+      const taxSourceTag = document.getElementById('msTaxSourceTag');
+      if (taxSourceTag) {
+        taxSourceTag.textContent = profileAnnualTax > 0
+          ? `年稅 $${profileAnnualTax.toLocaleString()} ÷ 12`
+          : '年稅 ÷ 12';
+      }
       document.getElementById('msDailyAmount').textContent = `$${monthDailyLogged.toLocaleString()}`;
-      const net = totalIncome - familyTotalWithFixed;
       const netEl = document.getElementById('msNetCashflow');
       netEl.textContent = `${net >= 0 ? '+' : '-'}$${Math.abs(net).toLocaleString()}`;
       netEl.className = `text-lg font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
 
       renderDailyView(scoped);
       renderWeeklyAnalysis(scoped);
-      renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, budget, profileRent, profileTax);
+      renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, totalIncome, profileRent, profileTax);
     }
+
+    window.importMonthToCentralProfile = function() {
+      if (!familyData) return;
+      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
+      const monthAllFamily = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(monthStr));
+      if (monthAllFamily.length === 0) {
+        return alert(`${monthStr} 暫無記帳開支紀錄，無法導入家庭資料中心。`);
+      }
+      const rentTotal = monthAllFamily.filter(e => e.categoryId === 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const dailyTotal = monthAllFamily.filter(e => e.categoryId !== 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const hasRentLogged = rentTotal > 0;
+      const msg = `確定將 ${monthStr} 的記帳月結數據導入「家庭資料中心」嗎？\n\n` +
+        `• 日常開支：$${dailyTotal.toLocaleString()} / 月\n` +
+        (hasRentLogged ? `• 租金開支：$${rentTotal.toLocaleString()} / 月（依本月實記）\n` : `• 租金開支：本月未記租金，將保留資料中心現有設定\n`) +
+        `\n導入後將自動更新儀錶版、退休規劃器與其他相關數據（您仍可隨時於家庭資料中心手動修改）。`;
+      if (!confirm(msg)) return;
+      window.parent.postMessage({
+        type: 'IMPORT_MONTH_TO_PROFILE',
+        payload: { monthStr, dailyTotal, rentTotal, hasRentLogged }
+      }, '*');
+    };
 
     window.quickLogMonthRent = function() {
       if (!familyData) return;
@@ -516,6 +543,9 @@
     function renderDailyView(scoped) {
       const targetDate = document.getElementById('dailyDatePicker').value;
       const dayList = scoped.filter(e => e.date === targetDate);
+      const dayTotal = dayList.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const dailyTotalEl = document.getElementById('dailyTotalAmount');
+      if (dailyTotalEl) dailyTotalEl.textContent = `$${dayTotal.toLocaleString()}（${dayList.length} 筆）`;
       const container = document.getElementById('dailyExpenseList');
 
       if (!dayList.length) {
@@ -549,6 +579,9 @@
       const now = new Date();
       const sevenDaysAgo = getLocalISO(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000));
       const weekList = scoped.filter(e => e.date >= sevenDaysAgo);
+      const weekTotal = weekList.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const weekTotalEl = document.getElementById('weeklyTotalAmount');
+      if (weekTotalEl) weekTotalEl.textContent = `$${weekTotal.toLocaleString()}（${weekList.length} 筆）`;
       renderDualBreakdown(weekList, 'weeklyCategoryBreakdown', 'weeklyMemberBreakdown');
     }
 
@@ -590,7 +623,7 @@
       }).join('');
     }
 
-    function renderMonthlyAndMultiMonthCharts(scopedAllMonths, monthScoped, baseMonthStr, budget, profileRent = 0, profileTax = 0) {
+    function renderMonthlyAndMultiMonthCharts(scopedAllMonths, monthScoped, baseMonthStr, totalIncome = 0, profileRent = 0, profileTax = 0) {
       const [baseY, baseM] = baseMonthStr.split('-').map(Number);
       const monthsList = [];
       for (let i = 5; i >= 0; i--) {
@@ -635,7 +668,7 @@
       if (viewScope === 'family' && profileTax > 0) {
         datasets.push({
           type: 'bar',
-          label: '每月稅項基準 (HKD)',
+          label: '每月平均稅項 (年稅÷12)',
           data: monthlyTaxTotals,
           backgroundColor: '#64748b',
           borderRadius: 6,
@@ -644,12 +677,12 @@
         });
       }
 
-      if (viewScope === 'family') {
+      if (viewScope === 'family' && totalIncome > 0) {
         datasets.push({
           type: 'line',
-          label: '家庭月度總預算線（租+稅+日常）',
-          data: monthsList.map(() => budget),
-          borderColor: '#f59e0b',
+          label: '家庭每月總收入線',
+          data: monthsList.map(() => totalIncome),
+          borderColor: '#10b981',
           borderDash: [6, 4],
           borderWidth: 2,
           pointRadius: 0,
@@ -774,6 +807,8 @@
         if (s === sub) { btn.classList.add('tab-active'); btn.classList.remove('text-slate-600'); }
         else { btn.classList.remove('tab-active'); btn.classList.add('text-slate-600'); }
       });
+      document.getElementById('scopeControlBar').classList.toggle('hidden', sub === 'add');
+      document.getElementById('monthFilterBox').classList.toggle('hidden', sub !== 'monthly');
       if (sub === 'monthly') renderAllBudgetViews();
     };
   </script>

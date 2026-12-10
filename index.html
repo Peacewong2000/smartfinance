@@ -124,7 +124,7 @@
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md transition">
-          建立家庭並前往總體計分儀錶版 →
+          建立家庭並前往填寫家庭資料中心 →
         </button>
       </form>
 
@@ -155,7 +155,7 @@
             </select>
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md">
-            確認綁定角色並前往總體計分儀錶版 →
+            確認綁定角色並前往填寫家庭資料中心 →
           </button>
         </div>
         <p id="joinErrorMsg" class="text-xs text-rose-600 hidden"></p>
@@ -244,7 +244,7 @@
           <div>
             <p class="text-sm font-black text-amber-950">尚未完成個人與家庭資料設定</p>
             <p class="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
-              請先前往「家庭資料中心」填寫成員年齡、入息、資產及家庭預算，系統才能為您精準計算退休規劃、社會援助資格及家庭整體分數。
+              請先前往「家庭資料中心」填寫成員年齡、入息、資產及家庭開支，系統才能為您精準計算退休規劃、社會援助資格及家庭整體分數。
             </p>
           </div>
         </div>
@@ -336,14 +336,14 @@
         </div>
       </div>
 
-      <!-- 3. 家庭本月預算進度條 -->
+      <!-- 3. 家庭本月收支概覽 -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-base font-black text-slate-800">💳 本月家庭收支與預算進度</h3>
-            <span id="dashBudgetModeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表調整</span>
+            <h3 class="text-base font-black text-slate-800">💳 本月家庭收支概覽</h3>
+            <span id="dashBudgetModeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">✏️ 家庭資料中心基準</span>
           </div>
-          <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">進入家計通查看明細 →</button>
+          <button onclick="switchHubApp('budget')" class="text-xs font-bold text-teal-700 hover:underline">進入家計通記帳與月結 →</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
           <div>
@@ -352,19 +352,19 @@
             <span id="dashFamIncomeSub" class="block text-[10px] text-slate-400 mt-0.5">成員月入 $0 + 政府津貼 $0</span>
           </div>
           <div class="sm:border-x border-slate-200">
-            <span class="block text-[11px] text-slate-400 font-bold">本月家庭總開支</span>
+            <span class="block text-[11px] text-slate-400 font-bold">本月家庭總開支（實記）</span>
             <span id="dashFamMonthSpent" class="text-base font-black text-teal-800">$0</span>
             <span id="dashFamSpentSub" class="block text-[10px] text-slate-400 mt-0.5">租金 $0 · 稅 $0 · 日常 $0</span>
           </div>
           <div>
-            <span class="block text-[11px] text-slate-400 font-bold">本月剩餘預算</span>
-            <span id="dashFamRemaining" class="text-base font-black text-emerald-600">$25,000</span>
-            <span id="dashFamBudgetSub" class="block text-[10px] text-slate-400 mt-0.5">總預算 $25,000</span>
+            <span class="block text-[11px] text-slate-400 font-bold">本月家庭淨結餘</span>
+            <span id="dashFamRemaining" class="text-base font-black text-emerald-600">$0</span>
+            <span id="dashFamBudgetSub" class="block text-[10px] text-slate-400 mt-0.5">總收入減總開支</span>
           </div>
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs font-bold">
-            <span class="text-slate-500">月度總預算消耗比例</span>
+            <span class="text-slate-500">本月開支佔家庭總收入比例</span>
             <span id="dashBudgetPctText" class="text-teal-800">0%</span>
           </div>
           <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
@@ -409,7 +409,7 @@
           <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-500/20 text-teal-200">中央基準資料庫</span>
           <h2 class="text-xl font-black mt-2">家庭與成員基準資料中心</h2>
           <p class="text-xs text-teal-100/90 mt-1">
-            在此填寫的資料會自動作為「家計通」、「退休規劃器」及「社會援助快篩」的預設提示數據；各工具內仍可獨立修改模擬而不覆蓋此處。
+            所有登入者須先在此填寫家庭基準資料，之後各工具的數據將自動從此處導入（各工具內仍可自由修改試算）。若此處填寫的月開支與實際有落差，可在「家計通 → 月結」完成整月記帳後反過來導入更新，您亦隨時擁有自行填寫與修改的權利。
           </p>
         </div>
         <button onclick="saveCentralProfile()" id="btnSaveCentralProfile" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shrink-0 transition">
@@ -450,46 +450,39 @@
 
         <!-- 家庭每月總開支三部分：租金 + 稅 + 日常開支 -->
         <div class="space-y-2">
-          <p class="text-xs font-black text-slate-700">家庭每月總開支明細（租金 ＋ 稅 ＋ 日常開支）</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-black text-slate-700">家庭每月總開支明細（租金 ＋ 稅 ＋ 日常開支）</p>
+            <span id="profExpenseSourceBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">✏️ 手動填寫</span>
+          </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <!-- 部分 1：租金 -->
             <div class="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
               <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                 <label class="block text-xs font-bold text-slate-700">① 租金開支 (HK$/月)</label>
-                <span id="rentModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">可自行填寫 / 導入</span>
               </div>
-              <div class="flex gap-1.5 items-center">
-                <input type="number" id="profMonthlyRent" min="0" step="100" oninput="handleManualRentInput()" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
-                <button type="button" id="btnToggleRentMode" onclick="toggleProfileRentMode()" class="px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0">
-                  ✏️ 自行填寫
-                </button>
-              </div>
-              <p id="rentAutoHint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">自置或免租填 0；在收支表記錄「租金開支」後可自動代入</p>
+              <input type="number" id="profMonthlyRent" min="0" step="100" oninput="handleManualExpenseEdit()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
+              <p id="rentAutoHint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">自置或免租填 0；亦可在家計通月結後導入更新</p>
             </div>
 
-            <!-- 部分 2：稅 -->
+            <!-- 部分 2：稅（按年輸入，月結時轉為按月支出） -->
             <div class="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
               <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
-                <label class="block text-xs font-bold text-slate-700">② 稅項開支 (HK$/月)</label>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600">按月攤分</span>
+                <label class="block text-xs font-bold text-slate-700">② 全年稅項開支 (HK$/年)</label>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600">按年輸入 → 月結÷12</span>
               </div>
-              <input type="number" id="profMonthlyTax" min="0" step="100" oninput="updateProfileSummary()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
-              <p class="text-[11px] text-slate-500 mt-1.5 leading-snug">如薪俸稅、差餉／物業稅按月平均預留（退休後計算會自動剔除在職稅項）</p>
+              <input type="number" id="profAnnualTax" min="0" step="500" oninput="updateProfileSummary()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
+              <p id="annualTaxMonthlyHint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">月結時折算為按月支出：$0 / 月（全年稅款 ÷ 12）</p>
             </div>
 
             <!-- 部分 3：日常開支 -->
             <div class="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
               <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
                 <label class="block text-xs font-bold text-slate-700">③ 日常開支 (HK$/月)</label>
-                <span id="budgetModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">🔄 跟隨收支表</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">可自行填寫 / 導入</span>
               </div>
-              <div class="flex gap-1.5 items-center">
-                <input type="number" id="profMonthlyBudget" min="0" step="100" oninput="handleManualBudgetInput()" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
-                <button type="button" id="btnToggleBudgetMode" onclick="toggleProfileBudgetMode()" class="px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0">
-                  ✏️ 自行填寫
-                </button>
-              </div>
-              <p id="budgetAutoHint" class="text-[11px] text-teal-700 mt-1.5 leading-snug">將依據收支表的每月日常開支數據自動調整，或按按鈕改為自行填寫</p>
+              <input type="number" id="profMonthlyBudget" min="0" step="100" oninput="handleManualExpenseEdit()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600" />
+              <p id="budgetAutoHint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">可自行填寫；或於「家計通 → 月結」完成整月記帳後反過來導入</p>
             </div>
           </div>
         </div>
@@ -601,7 +594,7 @@
           </div>
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">
-          您已進入總體計分儀錶版！系統偵測到您尚未輸入個人及家庭基準資料（如成員年齡、收入、資產與家庭預算設定）。完成填寫後，儀錶版分數與各理財工具將更貼合您的實際情況。
+          您已進入家庭理財平台！系統偵測到您尚未輸入個人及家庭基準資料（如成員年齡、收入、資產與家庭開支設定）。完成填寫後，儀錶版分數與各理財工具將更貼合您的實際情況。
         </p>
         <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
           <button type="button" onclick="goToProfileFromPrompt()" class="flex-1 py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs shadow-md transition">
@@ -650,8 +643,8 @@
     let unsubscribeExpenses = null;
     let draftMembers = [];
     let presetMembers = [];
-    let draftBudgetMode = 'auto';
-    let draftRentMode = 'auto';
+    let draftExpenseSource = 'manual';
+    let draftLedgerImportedMonth = '';
     let hasPromptedProfileThisSession = false;
 
     onAuthStateChanged(auth, async (user) => {
@@ -690,8 +683,8 @@
       allExpenses = [];
       familyData = null;
       if (resetUserProfile) userProfile = null;
-      draftBudgetMode = 'auto';
-      draftRentMode = 'auto';
+      draftExpenseSource = 'manual';
+      draftLedgerImportedMonth = '';
       hasPromptedProfileThisSession = false;
       const modal = document.getElementById('profilePromptModal');
       if (modal) modal.classList.add('hidden');
@@ -793,11 +786,11 @@
       });
 
       const famRef = await addDoc(collection(db, "families"), {
-        name: famName, inviteCode, monthlyBudget: 25000,
-        budgetMode: 'auto', manualMonthlyBudget: 25000,
-        dailyExpenseBudget: 25000, manualDailyExpense: 25000,
-        rentMode: 'auto', manualMonthlyRent: 0,
-        monthlyTax: 0, monthlyGovAllowance: 0,
+        name: famName, inviteCode, monthlyBudget: 0,
+        expenseSource: 'manual', ledgerImportedMonth: '',
+        dailyExpenseBudget: 0, manualDailyExpense: 0,
+        manualMonthlyRent: 0,
+        annualTax: 0, monthlyTax: 0, monthlyGovAllowance: 0,
         housing: { monthlyRent: 0, ownerProperty: 0 },
         profileCompleted: false, memberUids: [currentUser.uid],
         members: membersArr, nvcLeaderboard: {}, createdAt: serverTimestamp()
@@ -980,33 +973,29 @@
 
     function getEffectiveMonthlyRent() {
       if (!familyData) return 0;
-      const mode = familyData.rentMode === 'manual' ? 'manual' : 'auto';
-      const fallback = Number(familyData.manualMonthlyRent ?? familyData.housing?.monthlyRent ?? 0);
-      if (mode === 'manual') return fallback;
-      const stats = getFamilyLedgerBudgetStats();
-      if (stats.hasRentData && stats.avgMonthlyRent > 0) return stats.avgMonthlyRent;
-      return fallback;
+      return Number(familyData.housing?.monthlyRent ?? familyData.manualMonthlyRent ?? 0);
+    }
+
+    function getEffectiveAnnualTax() {
+      if (!familyData) return 0;
+      if (familyData.annualTax !== undefined) return Number(familyData.annualTax || 0);
+      return Number(familyData.monthlyTax || 0) * 12;
     }
 
     function getEffectiveMonthlyTax() {
       if (!familyData) return 0;
+      if (familyData.annualTax !== undefined) return Math.round(Number(familyData.annualTax || 0) / 12);
       return Number(familyData.monthlyTax || 0);
     }
 
     function getEffectiveDailyExpense() {
-      if (!familyData) return 25000;
-      const mode = familyData.budgetMode === 'manual' ? 'manual' : 'auto';
-      const legacyFallback = Math.max(0, Number(familyData.manualMonthlyBudget ?? familyData.monthlyBudget ?? 25000) - Number(familyData.housing?.monthlyRent || 0) - Number(familyData.monthlyTax || 0));
-      const fallback = familyData.manualDailyExpense !== undefined
-        ? Number(familyData.manualDailyExpense)
-        : (familyData.dailyExpenseBudget !== undefined ? Number(familyData.dailyExpenseBudget) : legacyFallback);
-      if (mode === 'manual') return fallback;
-      const stats = getFamilyLedgerBudgetStats();
-      if (stats.hasDailyData && stats.avgMonthlyDaily > 0) return stats.avgMonthlyDaily;
-      return fallback;
+      if (!familyData) return 0;
+      if (familyData.dailyExpenseBudget !== undefined) return Number(familyData.dailyExpenseBudget || 0);
+      if (familyData.manualDailyExpense !== undefined) return Number(familyData.manualDailyExpense || 0);
+      return Math.max(0, Number(familyData.monthlyBudget || 0) - Number(familyData.housing?.monthlyRent || 0) - getEffectiveMonthlyTax());
     }
 
-    function getEffectiveMonthlyBudget() {
+    function getEffectiveMonthlyExpense() {
       return getEffectiveMonthlyRent() + getEffectiveMonthlyTax() + getEffectiveDailyExpense();
     }
 
@@ -1026,31 +1015,7 @@
       return getEffectiveMemberMonthlyIncome() + getEffectiveMonthlyGovAllowance();
     }
 
-    async function syncAutoBudgetToFirestoreIfNeeded() {
-      if (!familyData) return;
-      const nextRent = getEffectiveMonthlyRent();
-      const nextDaily = getEffectiveDailyExpense();
-      const nextTotal = nextRent + getEffectiveMonthlyTax() + nextDaily;
-      const updates = {};
-
-      if (familyData.rentMode !== 'manual' && Number(familyData.housing?.monthlyRent || 0) !== nextRent) {
-        updates['housing.monthlyRent'] = nextRent;
-      }
-      if (familyData.budgetMode !== 'manual' && Number(familyData.dailyExpenseBudget ?? -1) !== nextDaily) {
-        updates.dailyExpenseBudget = nextDaily;
-      }
-      if (Number(familyData.monthlyBudget || 0) !== nextTotal && (familyData.rentMode !== 'manual' || familyData.budgetMode !== 'manual')) {
-        updates.monthlyBudget = nextTotal;
-      }
-
-      if (Object.keys(updates).length > 0) {
-        try {
-          await updateDoc(doc(db, "families", familyData.id), updates);
-        } catch (err) {
-          console.warn("同步自動預算至雲端失敗:", err);
-        }
-      }
-    }
+    // (不再於單筆日常記帳時自動覆蓋家庭資料中心；改為於月結完成後由用戶主動導入)
 
     function startFamilyRealtimeSync(familyId) {
       cleanupListeners(false);
@@ -1074,8 +1039,11 @@
 
         if (!initialRouted) {
           initialRouted = true;
-          window.switchHubApp('home');
-          maybePromptProfileSetup();
+          if (isProfileSetupNeeded()) {
+            window.switchHubApp('profile');
+          } else {
+            window.switchHubApp('home');
+          }
         }
       });
 
@@ -1083,10 +1051,8 @@
       unsubscribeExpenses = onSnapshot(expQ, (snap) => {
         allExpenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         updateDashboardUI();
-        refreshProfileBudgetDisplay();
         broadcastToBudgetModule();
         broadcastToRetireModule();
-        syncAutoBudgetToFirestoreIfNeeded();
       });
     }
 
@@ -1218,7 +1184,7 @@
       const nvcPts = myStats?.totalPlays > 0 ? Math.round((Math.min(100, nvcScoreVal) / 100) * 35) : 0;
       document.getElementById('overallMasterScore').textContent = streakPts + retirePts + nvcPts;
 
-      // 6. 本月家庭收支與預算摘要條（以家庭為單位：租金 + 稅 + 日常開支；收入含政府津貼）
+      // 6. 本月家庭收支概覽（以家庭為單位：收入 vs 實記開支 = 淨結餘）
       const curMonth = getLocalMonthStr();
       const monthAll = allExpenses.filter(e => e.type !== 'income' && (e.date || '').startsWith(curMonth));
       const monthRentLogged = monthAll.filter(e => e.categoryId === 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -1227,7 +1193,7 @@
       const effRent = getEffectiveMonthlyRent();
       const effTax = getEffectiveMonthlyTax();
       const effDaily = getEffectiveDailyExpense();
-      const budget = effRent + effTax + effDaily;
+      const profileTotalExpense = effRent + effTax + effDaily;
 
       const actualMonthRent = monthRentLogged > 0 ? monthRentLogged : effRent;
       const famMonthTotalSpent = actualMonthRent + effTax + monthDailyLogged;
@@ -1236,36 +1202,33 @@
       const govAllowance = getEffectiveMonthlyGovAllowance();
       const totalFamIncome = memberIncome + govAllowance;
 
-      const isAllManual = familyData.budgetMode === 'manual' && familyData.rentMode === 'manual';
-      const isMixed = (familyData.budgetMode === 'manual') !== (familyData.rentMode === 'manual');
       const dashBadge = document.getElementById('dashBudgetModeBadge');
       if (dashBadge) {
-        if (isAllManual) {
-          dashBadge.textContent = '✏️ 自行填寫預算';
-          dashBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700';
-        } else if (isMixed) {
-          dashBadge.textContent = '🔀 部分跟隨收支表';
-          dashBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700';
-        } else {
-          dashBadge.textContent = '🔄 跟隨收支表調整';
+        if (familyData.expenseSource === 'ledger' && familyData.ledgerImportedMonth) {
+          dashBadge.textContent = `📥 資料中心已導入 ${familyData.ledgerImportedMonth} 月結`;
           dashBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700';
+        } else {
+          dashBadge.textContent = '✏️ 家庭資料中心自行填寫';
+          dashBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700';
         }
       }
-      const rem = budget - famMonthTotalSpent;
-      const pct = budget > 0 ? Math.min(100, Math.round((famMonthTotalSpent / budget) * 100)) : 0;
+      const net = totalFamIncome - famMonthTotalSpent;
+      const pct = totalFamIncome > 0 ? Math.min(100, Math.round((famMonthTotalSpent / totalFamIncome) * 100)) : 0;
 
       document.getElementById('dashFamMonthIncome').textContent = `$${totalFamIncome.toLocaleString()}`;
       document.getElementById('dashFamIncomeSub').textContent = `成員月入 $${memberIncome.toLocaleString()} + 政府津貼 $${govAllowance.toLocaleString()}`;
       document.getElementById('dashFamMonthSpent').textContent = `$${famMonthTotalSpent.toLocaleString()}`;
       document.getElementById('dashFamSpentSub').textContent = `租金 $${actualMonthRent.toLocaleString()} · 稅 $${effTax.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}`;
       const remEl = document.getElementById('dashFamRemaining');
-      remEl.textContent = `$${rem.toLocaleString()}`;
-      remEl.className = `text-base font-black ${rem >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-      document.getElementById('dashFamBudgetSub').textContent = `總預算 $${budget.toLocaleString()}（租+稅+日常）`;
-      document.getElementById('dashBudgetPctText').textContent = `${pct}% ($${famMonthTotalSpent.toLocaleString()} / $${budget.toLocaleString()})`;
+      remEl.textContent = `${net >= 0 ? '+' : '-'}$${Math.abs(net).toLocaleString()}`;
+      remEl.className = `text-base font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('dashFamBudgetSub').textContent = `資料中心基準月開支 $${profileTotalExpense.toLocaleString()}`;
+      document.getElementById('dashBudgetPctText').textContent = totalFamIncome > 0
+        ? `${pct}% ($${famMonthTotalSpent.toLocaleString()} / $${totalFamIncome.toLocaleString()})`
+        : `開支 $${famMonthTotalSpent.toLocaleString()}（尚未設定家庭收入）`;
       const barEl = document.getElementById('dashBudgetBar');
       barEl.style.width = `${pct}%`;
-      barEl.className = `h-full rounded-full transition-all duration-500 ${rem >= 0 ? 'bg-teal-600' : 'bg-rose-500'}`;
+      barEl.className = `h-full rounded-full transition-all duration-500 ${net >= 0 ? 'bg-teal-600' : 'bg-rose-500'}`;
 
       // 7A. 家庭連續記帳成績榜
       const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
@@ -1419,6 +1382,8 @@
       const realMembers = familyData.members.filter(m => m.id !== 'family_shared');
       return {
         monthlyRent: getEffectiveMonthlyRent(),
+        dailyExpense: getEffectiveDailyExpense(),
+        householdTotalExpense: getEffectiveMonthlyExpense(),
         ownerProperty: housing.ownerProperty || 0,
         members: realMembers.map((m, idx) => ({
           id: idx + 1,
@@ -1447,6 +1412,7 @@
       const frame = document.getElementById('frame-budget');
       if (frame && frame.contentWindow && familyData && userProfile) {
         const effRent = getEffectiveMonthlyRent();
+        const effAnnualTax = getEffectiveAnnualTax();
         const effTax = getEffectiveMonthlyTax();
         const effDaily = getEffectiveDailyExpense();
         const memberIncome = getEffectiveMemberMonthlyIncome();
@@ -1454,14 +1420,14 @@
         const syncedFamilyData = {
           ...familyData,
           monthlyRent: effRent,
+          annualTax: effAnnualTax,
           monthlyTax: effTax,
           dailyExpenseBudget: effDaily,
-          monthlyBudget: effRent + effTax + effDaily,
           monthlyGovAllowance: govAllowance,
           memberMonthlyIncome: memberIncome,
           householdMonthlyIncome: memberIncome + govAllowance,
-          rentMode: familyData.rentMode === 'manual' ? 'manual' : 'auto',
-          budgetMode: familyData.budgetMode === 'manual' ? 'manual' : 'auto'
+          expenseSource: familyData.expenseSource || 'manual',
+          ledgerImportedMonth: familyData.ledgerImportedMonth || ''
         };
         frame.contentWindow.postMessage({
           type: 'SYNC_BUDGET_DATA',
@@ -1504,10 +1470,16 @@
       const totalInc = memberInc + govInc;
 
       const rentVal = Number(document.getElementById('profMonthlyRent')?.value || 0);
-      const taxVal = Number(document.getElementById('profMonthlyTax')?.value || 0);
+      const annualTaxVal = Math.max(0, Number(document.getElementById('profAnnualTax')?.value || 0));
+      const taxVal = Math.round(annualTaxVal / 12);
       const dailyVal = Number(document.getElementById('profMonthlyBudget')?.value || 0);
       const totalExp = rentVal + taxVal + dailyVal;
       const net = totalInc - totalExp;
+
+      const taxHintEl = document.getElementById('annualTaxMonthlyHint');
+      if (taxHintEl) {
+        taxHintEl.textContent = `折合每月平均：$${taxVal.toLocaleString()} / 月（全年 $${annualTaxVal.toLocaleString()} ÷ 12；同步至每月收支表，退休後會自動剔除）`;
+      }
 
       const incEl = document.getElementById('profSummaryIncome');
       if (incEl) incEl.textContent = `$${totalInc.toLocaleString()}`;
@@ -1534,156 +1506,45 @@
       }
     };
 
-    function updateRentControlStyles() {
-      const inputEl = document.getElementById('profMonthlyRent');
-      const badgeEl = document.getElementById('rentModeBadge');
-      const btnEl = document.getElementById('btnToggleRentMode');
-      const hintEl = document.getElementById('rentAutoHint');
-      if (!inputEl || !badgeEl || !btnEl || !hintEl) return;
-
-      const stats = getFamilyLedgerBudgetStats();
-      if (draftRentMode === 'auto') {
-        badgeEl.textContent = '🔄 跟隨收支表';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700';
-        btnEl.textContent = '✏️ 自行填寫';
-        btnEl.className = 'px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0';
-        inputEl.className = 'min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600';
-
-        if (stats.hasRentData) {
-          hintEl.textContent = `🏠 已依收支表 ${stats.rentMonthCount} 個月「租金開支」自動代入（月均 $${stats.avgMonthlyRent.toLocaleString()}，本月 $${stats.currentMonthRent.toLocaleString()}）。`;
-          hintEl.className = 'text-[11px] text-teal-700 mt-1.5 leading-snug';
+    function updateExpenseSourceUI() {
+      const badgeEl = document.getElementById('profExpenseSourceBadge');
+      const rentHint = document.getElementById('rentAutoHint');
+      const budgetHint = document.getElementById('budgetAutoHint');
+      if (badgeEl) {
+        if (draftExpenseSource === 'ledger' && draftLedgerImportedMonth) {
+          badgeEl.textContent = `📥 已導入 ${draftLedgerImportedMonth} 記帳月結`;
+          badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700';
         } else {
-          const fallback = Number(familyData?.manualMonthlyRent ?? familyData?.housing?.monthlyRent ?? 0);
-          hintEl.textContent = `🏠 收支表暫無「租金開支」紀錄，先以 $${fallback.toLocaleString()} 顯示；在收支表記錄租金後將自動調整。`;
-          hintEl.className = 'text-[11px] text-slate-500 mt-1.5 leading-snug';
+          badgeEl.textContent = '✏️ 手動自行填寫';
+          badgeEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700';
         }
-      } else {
-        badgeEl.textContent = '✏️ 自行填寫中';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-        btnEl.textContent = '🔄 跟隨收支表';
-        btnEl.className = 'px-2.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold whitespace-nowrap transition shrink-0';
-        inputEl.className = 'min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-amber-500';
-        hintEl.textContent = stats.hasRentData
-          ? `✏️ 目前採用自行填寫租金（收支表月均租金為 $${stats.avgMonthlyRent.toLocaleString()}）；按右方按鈕可恢復跟隨收支表。`
-          : `✏️ 目前採用自行填寫租金（自置或免租填 0，亦同步供社會援助計算）。`;
-        hintEl.className = 'text-[11px] text-amber-700 mt-1.5 leading-snug';
+      }
+      if (rentHint) {
+        rentHint.textContent = (draftExpenseSource === 'ledger' && draftLedgerImportedMonth)
+          ? `已參考 ${draftLedgerImportedMonth} 記帳月結；您仍可隨時手動修改`
+          : `自置或免租填 0；亦可在「家計通 → 月結」完成整月記帳後導入更新`;
+      }
+      if (budgetHint) {
+        budgetHint.textContent = (draftExpenseSource === 'ledger' && draftLedgerImportedMonth)
+          ? `已導入 ${draftLedgerImportedMonth} 記帳月結日常開支；因記帳可能不完整，您仍可隨時手動修改`
+          : `可自行填寫每月日常開支；或於「家計通 → 月結」完成整月記帳後反過來導入`;
       }
       window.updateProfileSummary();
     }
 
-    function updateBudgetControlStyles() {
-      const inputEl = document.getElementById('profMonthlyBudget');
-      const badgeEl = document.getElementById('budgetModeBadge');
-      const btnEl = document.getElementById('btnToggleBudgetMode');
-      const hintEl = document.getElementById('budgetAutoHint');
-      if (!inputEl || !badgeEl || !btnEl || !hintEl) return;
-
-      const stats = getFamilyLedgerBudgetStats();
-
-      if (draftBudgetMode === 'auto') {
-        badgeEl.textContent = '🔄 跟隨收支表';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700';
-        btnEl.textContent = '✏️ 自行填寫';
-        btnEl.className = 'px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition shrink-0';
-        inputEl.className = 'min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-teal-300 bg-teal-50/40 text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-600';
-
-        if (stats.hasDailyData) {
-          hintEl.textContent = `📊 已依收支表 ${stats.dailyMonthCount} 個月日常開支自動調整（月均 $${stats.avgMonthlyDaily.toLocaleString()}，本月暫計 $${stats.currentMonthDaily.toLocaleString()}）。`;
-          hintEl.className = 'text-[11px] text-teal-700 mt-1.5 leading-snug';
-        } else {
-          const fallback = getEffectiveDailyExpense();
-          hintEl.textContent = `📊 收支表暫無日常開支數據，先以基準 $${fallback.toLocaleString()} 顯示；開始記帳後將自動依每月數據調整。`;
-          hintEl.className = 'text-[11px] text-slate-500 mt-1.5 leading-snug';
-        }
-      } else {
-        badgeEl.textContent = '✏️ 自行填寫中';
-        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-        btnEl.textContent = '🔄 跟隨收支表';
-        btnEl.className = 'px-2.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold whitespace-nowrap transition shrink-0';
-        inputEl.className = 'min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:border-amber-500';
-
-        hintEl.textContent = stats.hasDailyData
-          ? `✏️ 目前採用自行填寫日常開支（收支表月均為 $${stats.avgMonthlyDaily.toLocaleString()}）；按右方按鈕可恢復跟隨收支表。`
-          : `✏️ 目前採用自行填寫數值（不跟隨收支表自動調整）。`;
-        hintEl.className = 'text-[11px] text-amber-700 mt-1.5 leading-snug';
-      }
-      window.updateProfileSummary();
-    }
-
-    function refreshProfileBudgetDisplay() {
-      if (!familyData) return;
-      const stats = getFamilyLedgerBudgetStats();
-
-      const rentInput = document.getElementById('profMonthlyRent');
-      if (rentInput && draftRentMode === 'auto') {
-        const rentVal = (stats.hasRentData && stats.avgMonthlyRent > 0)
-          ? stats.avgMonthlyRent
-          : Number(familyData.manualMonthlyRent ?? familyData.housing?.monthlyRent ?? 0);
-        rentInput.value = rentVal;
-      }
-
-      const dailyInput = document.getElementById('profMonthlyBudget');
-      if (dailyInput && draftBudgetMode === 'auto') {
-        const dailyVal = (stats.hasDailyData && stats.avgMonthlyDaily > 0)
-          ? stats.avgMonthlyDaily
-          : getEffectiveDailyExpense();
-        dailyInput.value = dailyVal;
-      }
-
-      updateRentControlStyles();
-      updateBudgetControlStyles();
-    }
-
-    window.toggleProfileRentMode = () => {
-      if (!familyData) return;
-      if (draftRentMode === 'auto') {
-        draftRentMode = 'manual';
-        updateRentControlStyles();
-        const inputEl = document.getElementById('profMonthlyRent');
-        inputEl.focus();
-        inputEl.select();
-      } else {
-        draftRentMode = 'auto';
-        refreshProfileBudgetDisplay();
-      }
-    };
-
-    window.handleManualRentInput = () => {
-      if (draftRentMode === 'auto') {
-        draftRentMode = 'manual';
-      }
-      updateRentControlStyles();
-    };
-
-    window.toggleProfileBudgetMode = () => {
-      if (!familyData) return;
-      if (draftBudgetMode === 'auto') {
-        draftBudgetMode = 'manual';
-        updateBudgetControlStyles();
-        const inputEl = document.getElementById('profMonthlyBudget');
-        inputEl.focus();
-        inputEl.select();
-      } else {
-        draftBudgetMode = 'auto';
-        refreshProfileBudgetDisplay();
-      }
-    };
-
-    window.handleManualBudgetInput = () => {
-      if (draftBudgetMode === 'auto') {
-        draftBudgetMode = 'manual';
-      }
-      updateBudgetControlStyles();
+    window.handleManualExpenseEdit = () => {
+      draftExpenseSource = 'manual';
+      updateExpenseSourceUI();
     };
 
     function renderCentralProfileEditor() {
       if (!familyData) return;
       document.getElementById('profileInviteCode').textContent = familyData.inviteCode;
-      draftBudgetMode = familyData.budgetMode === 'manual' ? 'manual' : 'auto';
-      draftRentMode = familyData.rentMode === 'manual' ? 'manual' : 'auto';
+      draftExpenseSource = familyData.expenseSource === 'ledger' ? 'ledger' : 'manual';
+      draftLedgerImportedMonth = familyData.ledgerImportedMonth || '';
       draftMembers = JSON.parse(JSON.stringify(familyData.members.filter(m => m.id !== 'family_shared')));
 
-      document.getElementById('profMonthlyTax').value = Number(familyData.monthlyTax || 0);
+      document.getElementById('profAnnualTax').value = getEffectiveAnnualTax();
       document.getElementById('profGovAllowance').value = Number(familyData.monthlyGovAllowance || 0);
       document.getElementById('profOwnerProperty').value = familyData.housing?.ownerProperty || 0;
 
@@ -1698,13 +1559,9 @@
         }
       }
 
-      if (draftRentMode === 'manual') {
-        document.getElementById('profMonthlyRent').value = Number(familyData.manualMonthlyRent ?? familyData.housing?.monthlyRent ?? 0);
-      }
-      if (draftBudgetMode === 'manual') {
-        document.getElementById('profMonthlyBudget').value = getEffectiveDailyExpense();
-      }
-      refreshProfileBudgetDisplay();
+      document.getElementById('profMonthlyRent').value = getEffectiveMonthlyRent();
+      document.getElementById('profMonthlyBudget').value = getEffectiveDailyExpense();
+      updateExpenseSourceUI();
       drawCentralMembersHTML();
     }
 
@@ -1824,48 +1681,27 @@
         });
 
         const inputRent = Math.max(0, Number(document.getElementById('profMonthlyRent').value) || 0);
-        const inputTax = Math.max(0, Number(document.getElementById('profMonthlyTax').value) || 0);
+        const inputAnnualTax = Math.max(0, Number(document.getElementById('profAnnualTax').value) || 0);
+        const inputMonthlyTax = Math.round(inputAnnualTax / 12);
         const inputDaily = Math.max(0, Number(document.getElementById('profMonthlyBudget').value) || 0);
         const inputGovAllowance = Math.max(0, Number(document.getElementById('profGovAllowance').value) || 0);
         const inputOwnerProperty = Math.max(0, Number(document.getElementById('profOwnerProperty').value) || 0);
-        const stats = getFamilyLedgerBudgetStats();
 
-        let savedManualRent = Number(familyData.manualMonthlyRent ?? familyData.housing?.monthlyRent ?? 0);
-        let savedRent;
-        if (draftRentMode === 'manual') {
-          savedManualRent = inputRent;
-          savedRent = inputRent;
-        } else {
-          savedRent = (stats.hasRentData && stats.avgMonthlyRent > 0) ? stats.avgMonthlyRent : inputRent;
-        }
-
-        let savedManualDaily = familyData.manualDailyExpense !== undefined
-          ? Number(familyData.manualDailyExpense)
-          : getEffectiveDailyExpense();
-        let savedDaily;
-        if (draftBudgetMode === 'manual') {
-          savedManualDaily = inputDaily;
-          savedDaily = inputDaily;
-        } else {
-          savedDaily = (stats.hasDailyData && stats.avgMonthlyDaily > 0) ? stats.avgMonthlyDaily : inputDaily;
-        }
-
-        const savedMonthlyBudget = savedRent + inputTax + savedDaily;
-        const savedManualBudget = savedManualRent + inputTax + savedManualDaily;
+        const savedMonthlyTotal = inputRent + inputMonthlyTax + inputDaily;
 
         const payloadUpdate = {
           members: [sharedObj, ...cleanedMembers],
-          rentMode: draftRentMode,
-          manualMonthlyRent: savedManualRent,
-          monthlyTax: inputTax,
+          expenseSource: draftExpenseSource,
+          ledgerImportedMonth: draftExpenseSource === 'ledger' ? draftLedgerImportedMonth : '',
+          manualMonthlyRent: inputRent,
+          annualTax: inputAnnualTax,
+          monthlyTax: inputMonthlyTax,
           monthlyGovAllowance: inputGovAllowance,
-          budgetMode: draftBudgetMode,
-          manualDailyExpense: savedManualDaily,
-          dailyExpenseBudget: savedDaily,
-          manualMonthlyBudget: savedManualBudget,
-          monthlyBudget: savedMonthlyBudget,
+          manualDailyExpense: inputDaily,
+          dailyExpenseBudget: inputDaily,
+          monthlyBudget: savedMonthlyTotal,
           housing: {
-            monthlyRent: savedRent,
+            monthlyRent: inputRent,
             ownerProperty: inputOwnerProperty
           },
           profileCompleted: true
@@ -1877,7 +1713,7 @@
         renderCentralProfileEditor();
         updateDashboardUI();
         broadcastToAllModules();
-        alert("✅ 家庭總收支與個人基準資料已儲存，並已同步更新至收支表、退休規劃器與社會援助工具！");
+        alert("✅ 家庭資料中心已儲存，並已同步更新至儀錶版、家計通、退休規劃器與社會援助工具！");
       } finally {
         btn.disabled = false;
         btn.textContent = "☁️ 儲存並同步至所有工具";
@@ -1905,6 +1741,36 @@
         await deleteDoc(doc(db, "expenses", msg.payload.id));
       } else if (msg.type === 'BUDGET_OPEN_MODAL') {
         window.switchHubApp('profile');
+      } else if (msg.type === 'IMPORT_MONTH_TO_PROFILE' && msg.payload && familyData) {
+        const { monthStr, dailyTotal, rentTotal, hasRentLogged } = msg.payload;
+        const nextRent = hasRentLogged ? Number(rentTotal || 0) : getEffectiveMonthlyRent();
+        const nextDaily = Number(dailyTotal || 0);
+        const effTax = getEffectiveMonthlyTax();
+        const updates = {
+          expenseSource: 'ledger',
+          ledgerImportedMonth: monthStr,
+          dailyExpenseBudget: nextDaily,
+          manualDailyExpense: nextDaily,
+          monthlyBudget: nextRent + effTax + nextDaily
+        };
+        if (hasRentLogged) {
+          updates['housing.monthlyRent'] = nextRent;
+          updates.manualMonthlyRent = nextRent;
+        }
+        await updateDoc(doc(db, "families", familyData.id), updates);
+        familyData = {
+          ...familyData,
+          expenseSource: 'ledger',
+          ledgerImportedMonth: monthStr,
+          dailyExpenseBudget: nextDaily,
+          manualDailyExpense: nextDaily,
+          monthlyBudget: nextRent + effTax + nextDaily,
+          housing: { ...(familyData.housing || {}), monthlyRent: nextRent }
+        };
+        updateDashboardUI();
+        renderCentralProfileEditor();
+        broadcastToAllModules();
+        alert(`✅ 已將 ${monthStr} 月結開支導入「家庭資料中心」（日常開支 $${nextDaily.toLocaleString()}${hasRentLogged ? `、租金 $${nextRent.toLocaleString()}` : '；租金維持原設定'}），並已同步更新退休規劃與社會援助數據！`);
       } else if (msg.type === 'EXPORT_RETIRE_PARAMS') {
         userProfile.retireSandboxParams = msg.payload;
         await updateDoc(doc(db, "users", currentUser.uid), { retireSandboxParams: msg.payload });
