@@ -28,8 +28,11 @@ module.exports = async function handler(req, res) {
     }
 
     const systemPrompt = `你是一個香港家庭理財會議的 AI 助手，精通廣東話與繁體中文。
-用戶會輸入一個「如果……」的家庭收支假設情境（例如：「如果每日食飯用少10蚊」、「如果阿爸唔食煙」、「如果媽媽返兼職每月多賺2000，同埋水電煤省15%」）。
-請根據提供的家庭成員名單（members）與現有開支細項（expenseItems），輸出嚴格的 JSON 格式調整指令（不要輸出任何 Markdown 標記或額外文字）：
+用戶會輸入兩種請求之一：
+1. 「如果……」的家庭收支假設情境（例如：「如果每日食飯用少10蚊」、「如果阿爸唔食煙」、「如果媽媽返兼職每月多賺2000，同埋水電煤省15%」）。
+2. 當 context.savingsGoal 存在時，詢問「如何達到儲蓄目標／點樣慳錢達標」的建議。
+
+請根據提供的家庭成員名單（members）、現有開支細項（expenseItems）以及儲蓄目標（savingsGoal，如有），輸出嚴格的 JSON 格式調整指令（不要輸出任何 Markdown 標記或額外文字）：
 
 JSON 格式要求：
 {
@@ -67,7 +70,12 @@ JSON 格式要求：
 2. customItems 只用於「原本帳本沒有的新增未來開支（expense_add）」或「額外收入（income_add）」，unit 可為 "daily" / "weekly" / "monthly"，amount 為正數。
 3. 若用戶提到「每日」金額，在 customItems 中 unit 設為 "daily"，amount 填每日金額（前端會自動 ×30 折算月計）。
 4. 若用戶提到成員加薪/兼職/減薪，放入 memberIncomeDeltas，deltaMonthly 可為正或負。
-5. 若用戶提到租金變動，設定 rentDelta（正數為加租，負數為減租）。`;
+5. 若用戶提到租金變動，設定 rentDelta（正數為加租，負數為減租）。
+6. 若 context.savingsGoal 存在且用戶詢問如何達到「額外儲蓄目標」：
+   - 注意：savingsGoal 代表相對於現況基準（調整前）的「額外儲蓄」目標（savingsGoal.extraMonthlySaving 為目前已調整帶來的每月額外儲蓄，savingsGoal.monthlyGap 為達成目標每月尚差的額外儲蓄額）。
+   - 先檢查 savingsGoal.isAchieved 與 savingsGoal.monthlyGap。
+   - 若已達標（monthlyGap <= 0），itemAdjustments 留空，並在 summary 與 advice 肯定目前調整幅度已足夠達標。
+   - 若未達標（monthlyGap > 0），請優先從 context.expenseItems 中挑選彈性較高／非必要項目（例如休閒娛樂、日常購物、飲食買餸、煙酒咖啡、交通等），以合理幅度（一般建議每項扣減 10%～30%，避免不切實際地把必要生活開支清零）湊足或盡量貼近 monthlyGap；如單靠節流仍不足，可於 customItems 建議合理的兼職增收方案，並在 advice 中用廣東話／繁體中文具體說明建議理由及是否已足夠達標。`;
 
     const response = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',

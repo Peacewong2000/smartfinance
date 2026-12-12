@@ -45,10 +45,10 @@
       </div>
     </div>
 
-    <!-- 導出用包裹區：4 張即時核心卡 + 調整後果分析 -->
+    <!-- 導出用包裹區：3 張每月核心即時卡 -->
     <div id="meetingExportArea" class="space-y-5">
-    <!-- 📊 常駐頂部：調整前 vs 調整後 4 張核心即時卡 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <!-- 📊 常駐頂部：調整前 vs 調整後 3 張核心即時卡 -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
       <div class="bg-white rounded-2xl p-4 card-shadow">
         <p class="text-xs font-bold text-slate-400">每月家庭總收入</p>
         <div class="flex items-baseline gap-2 mt-1">
@@ -75,16 +75,52 @@
         </div>
         <p id="cmpBeforeNet" class="text-[11px] text-slate-400 mt-1">現況基準：$0</p>
       </div>
+    </div>
+    </div>
 
-      <div class="bg-slate-900 text-white rounded-2xl p-4 card-shadow">
-        <p class="text-xs font-bold text-emerald-300">共識中長期累積效應</p>
-        <p id="cmpYearlyGain" class="text-xl font-black mt-1">+$0 / 年</p>
-        <p id="cmpRetireGain" class="text-[11px] text-slate-300 mt-1">5年多儲 $0 · 20年滾存(4.5%) +$0</p>
+    <!-- 🎯 可選：家庭額外儲蓄目標設定（純輸入端） -->
+    <div id="savingsGoalCard" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-amber-200/80 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-black text-slate-800">🎯 家庭額外儲蓄目標設定（選填）</h2>
+            <span id="goalHeaderBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">未啟用</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">輸入這段期間希望「額外儲蓄」的金額、時間與預期投資回報；達成程度將於下方「調整後果分析」顯示。若無特定目標可保持關閉，照常進行會議討論。</p>
+        </div>
+        <button type="button" id="btnToggleSavingsGoal" onclick="toggleSavingsGoal()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black shrink-0 transition">
+          ➕ 設定額外儲蓄目標
+        </button>
+      </div>
+
+      <div id="savingsGoalBody" class="hidden space-y-3 pt-3 border-t border-slate-100">
+        <!-- 純輸入區：額外儲蓄目標金額、時間、預期投資回報 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <label for="goalAmountInput" class="block text-[11px] font-bold text-slate-500 mb-1">目標額外儲蓄金額 ($)</label>
+            <input type="number" id="goalAmountInput" min="1000" step="1000" value="100000" oninput="onSavingsGoalInput()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-black text-slate-800" />
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <label for="goalDurationInput" class="block text-[11px] font-bold text-slate-500 mb-1">儲蓄時間</label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="goalDurationInput" min="1" step="1" value="3" oninput="onSavingsGoalInput()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-black text-slate-800" />
+              <select id="goalDurationUnit" onchange="onSavingsGoalInput()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 shrink-0">
+                <option value="years" selected>年</option>
+                <option value="months">個月</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <label for="goalReturnInput" class="block text-[11px] font-bold text-slate-500 mb-1">預期年化投資回報率 (%)</label>
+            <input type="number" id="goalReturnInput" min="0" max="50" step="0.5" value="4.5" oninput="onSavingsGoalInput()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-black text-slate-800" />
+          </div>
+        </div>
       </div>
     </div>
-    </div>
 
-    <!-- ==================== 收支調整工具（大項展開細項 + ±10% + 底部 AI） ==================== -->
+    <!-- ==================== 收支調整工具（輸入端：大項展開細項 + ±10%） ==================== -->
     <div id="mpanel-adjust" class="space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- 左：開支調整（支援大項 / 細項切換） -->
@@ -160,37 +196,9 @@
         </div>
       </div>
 
-      <!-- 🤖 AI 「如果……」情境輸入區（置於加減工具最底部） -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-teal-100 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-black text-slate-800">🤖 AI 情境助手：輸入「如果……」自動套用調整</h2>
-            <p class="text-xs text-slate-500">支援 DeepSeek AI 解析廣東話／繁體中文情境（未設定伺服器金鑰時自動切換本地解析），減少開支會直接扣減現有項目</p>
-          </div>
-          <span id="aiEngineBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">就緒</span>
-        </div>
+    </div>
 
-        <form id="aiScenarioForm" class="flex flex-col sm:flex-row gap-2.5">
-          <input type="text" id="aiPromptInput" placeholder="例如：如果每日食飯用少10蚊，阿爸唔食煙，媽媽兼職每月多賺2000..." class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-teal-600" />
-          <button type="submit" id="btnRunAiScenario" class="px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black shadow-sm shrink-0 transition">
-            ✨ AI 套用假設
-          </button>
-        </form>
-
-        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span class="text-[11px] font-bold text-slate-400">試試點擊範例：</span>
-          <button type="button" onclick="fillAndRunExample('如果每日食飯用少10蚊')" class="text-[11px] px-2.5 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold transition">每日食飯用少$10</button>
-          <button type="button" onclick="fillAndRunExample('如果阿爸唔食煙')" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold transition">阿爸唔食煙</button>
-          <button type="button" onclick="fillAndRunExample('如果水電煤省10%，同埋媽媽週末兼職每月多賺2000')" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold transition">水電煤省10%＋兼職多賺$2,000</button>
-        </div>
-
-        <div id="aiResultBanner" class="hidden p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs space-y-1">
-          <p id="aiResultSummary" class="font-black text-teal-950"></p>
-          <p id="aiResultAdvice" class="text-teal-800 leading-relaxed"></p>
-        </div>
-      </div>
-
-    <!-- ==================== 同頁即時「📊 調整後果分析」（4 個按鈕切換視角） ==================== -->
+    <!-- ==================== 同頁即時「📊 調整後果分析」（輸出端：4 個視角 + 額外儲蓄目標達成程度） ==================== -->
     <div id="meetingConsequenceCard" class="bg-white rounded-3xl p-5 sm:p-6 card-shadow space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
         <div>
@@ -198,11 +206,13 @@
           <p class="text-xs text-slate-500">上方任何加減調整或 AI 模擬，都會即時反映於下方各視角</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70" data-html2canvas-ignore="true">
-            <button type="button" onclick="switchConsequenceView('chart')" id="cbtn-chart" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold tab-active transition">📈 收支佈局對比</button>
-            <button type="button" onclick="switchConsequenceView('table')" id="cbtn-table" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📋 收支結構明細</button>
-            <button type="button" onclick="switchConsequenceView('cat')" id="cbtn-cat" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📊 各大類佔比</button>
-            <button type="button" onclick="switchConsequenceView('mem')" id="cbtn-mem" class="cview-btn px-3 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">👥 各成員佔比</button>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70" data-html2canvas-ignore="true">
+            <button type="button" onclick="switchConsequenceView('chart')" id="cbtn-chart" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold tab-active transition">📈 收支佈局對比</button>
+            <button type="button" onclick="switchConsequenceView('table')" id="cbtn-table" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📋 收支結構明細</button>
+            <button type="button" onclick="switchConsequenceView('cat')" id="cbtn-cat" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">📊 各大類佔比</button>
+            <button type="button" onclick="switchConsequenceView('mem')" id="cbtn-mem" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">👥 各成員佔比</button>
+            <button type="button" onclick="switchConsequenceView('longterm')" id="cbtn-longterm" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">🌱 中長期效應</button>
+            <button type="button" onclick="switchConsequenceView('goal')" id="cbtn-goal" class="cview-btn px-2.5 py-2 rounded-xl text-[11px] font-bold text-slate-600 transition">🎯 儲蓄目標效應</button>
           </div>
           <button type="button" onclick="exportMeetingPng()" data-html2canvas-ignore="true" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-xs transition">
             🖼️ 儲存會議成果圖
@@ -237,6 +247,90 @@
         </div>
         <div id="memShareList" class="space-y-2.5 text-xs pt-2 border-t border-slate-100"></div>
       </div>
+
+      <!-- 視角 5：共識中長期累積效應（圖表 + 數字） -->
+      <div id="cview-longterm" class="hidden space-y-4">
+        <div class="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-emerald-300">共識中長期累積效應（依每月淨結餘變動推算）</p>
+            <p id="cmpYearlyGain" class="text-xl font-black mt-0.5">+$0 / 年</p>
+          </div>
+          <p id="cmpRetireGain" class="text-xs text-slate-300">5年累計 +$0 · 20年複利(4.5%) +$0</p>
+        </div>
+        <div class="h-56 w-full">
+          <canvas id="longtermCompareChart"></canvas>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+            <p class="text-[11px] text-slate-500 font-bold">1 年額外累積</p>
+            <p id="lt1yVal" class="text-base font-black text-slate-800 mt-0.5">$0</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+            <p class="text-[11px] text-slate-500 font-bold">5 年單純累積</p>
+            <p id="lt5yVal" class="text-base font-black text-slate-800 mt-0.5">$0</p>
+          </div>
+          <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/70">
+            <p class="text-[11px] text-emerald-700 font-bold">10 年複利滾存 (4.5%)</p>
+            <p id="lt10yCompVal" class="text-base font-black text-emerald-700 mt-0.5">$0</p>
+          </div>
+          <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/70">
+            <p class="text-[11px] text-emerald-700 font-bold">20 年複利滾存 (4.5%)</p>
+            <p id="lt20yCompVal" class="text-base font-black text-emerald-700 mt-0.5">$0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 視角 6：額外儲蓄目標效應（圖表 + 數字） -->
+      <div id="cview-goal" class="hidden space-y-4">
+        <div id="goalEmptyNotice" class="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-2">
+          <p class="text-sm font-black text-slate-700">尚未設定額外儲蓄目標</p>
+          <p class="text-xs text-slate-500">如想檢視調整收支後是否能達成特定儲蓄目標，可點擊下方按鈕開啟上方目標設定。</p>
+          <button type="button" onclick="openSavingsGoalFromTab()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black transition">
+            ➕ 設定額外儲蓄目標
+          </button>
+        </div>
+
+        <div id="goalResultPanel" class="hidden p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-slate-800">🎯 額外儲蓄目標達成程度</span>
+              <span id="goalStatusBadge" class="text-xs font-black px-3 py-1 rounded-full bg-amber-100 text-amber-900">試算中...</span>
+            </div>
+            <span id="goalProgressText" class="text-xs font-black text-slate-700">達成率 0%</span>
+          </div>
+
+          <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-amber-200/80">
+            <div id="goalProgressBar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="h-52 w-full bg-white/80 rounded-xl p-2 border border-amber-200/60">
+            <canvas id="goalProgressChart"></canvas>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-200/70">
+              <p class="text-[11px] text-slate-500 font-bold">調整帶來預計額外累積</p>
+              <p id="goalProjectedAfter" class="text-base font-black text-slate-800 mt-0.5">$0</p>
+              <p id="goalExtraMonthlyLabel" class="text-[10px] text-slate-400">每月額外儲蓄：$0 / 月</p>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-200/70">
+              <p class="text-[11px] text-slate-500 font-bold">額外儲蓄目標</p>
+              <p id="goalTargetDisplay" class="text-base font-black text-slate-800 mt-0.5">$0</p>
+              <p id="goalTermDisplay" class="text-[10px] text-slate-400">0 個月 · 回報 0%</p>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-200/70">
+              <p class="text-[11px] text-slate-500 font-bold">達標所需每月額外儲蓄</p>
+              <p id="goalRequiredMonthly" class="text-base font-black text-teal-700 mt-0.5">$0 / 月</p>
+              <p id="goalCurrentMonthly" class="text-[10px] text-slate-400">調整後總淨結餘：$0 / 月</p>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-200/70">
+              <p class="text-[11px] text-slate-500 font-bold">每月額外差距 / 盈餘</p>
+              <p id="goalMonthlyGap" class="text-base font-black text-amber-700 mt-0.5">$0</p>
+              <p id="goalGapHint" class="text-[10px] text-slate-400">看完結果可於最下方問 AI</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 儲存會議共識紀錄 -->
@@ -253,6 +347,37 @@
     <div id="savedPlansContainer" class="hidden bg-white rounded-3xl p-5 card-shadow space-y-2.5">
       <h4 class="text-sm font-black text-slate-800">📂 過往會議共識紀錄</h4>
       <div id="savedPlansList" class="space-y-2"></div>
+    </div>
+
+    <!-- 🤖 統一 AI 情境與達標建議助手（置於整個版面最下方，看完輸出端後可再問 AI） -->
+    <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-teal-100 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black text-slate-800">🤖 AI 會議助手：假設情境模擬 ／ 額外儲蓄達標建議</h2>
+          <p class="text-xs text-slate-500">看完上方輸出結果後，可輸入「如果……」情境或詢問如何達到額外儲蓄目標（未設伺服器金鑰時自動切換本地解析）</p>
+        </div>
+        <span id="aiEngineBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">就緒</span>
+      </div>
+
+      <form id="aiScenarioForm" class="flex flex-col sm:flex-row gap-2.5">
+        <input type="text" id="aiPromptInput" placeholder="例如：如果每日食飯用少10蚊；或問：點樣調整開支先可以達到額外儲蓄目標？" class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-teal-600" />
+        <button type="submit" id="btnRunAiScenario" class="px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black shadow-sm shrink-0 transition">
+          ✨ AI 分析並套用
+        </button>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <span class="text-[11px] font-bold text-slate-400">試試點擊範例：</span>
+        <button type="button" id="btnAiGoalExample" onclick="askAiForGoalAdvice()" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black transition">🎯 問 AI 如何達到額外儲蓄目標</button>
+        <button type="button" onclick="fillAndRunExample('如果每日食飯用少10蚊')" class="text-[11px] px-2.5 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold transition">每日食飯用少$10</button>
+        <button type="button" onclick="fillAndRunExample('如果阿爸唔食煙')" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold transition">阿爸唔食煙</button>
+        <button type="button" onclick="fillAndRunExample('如果水電煤省10%，同埋媽媽週末兼職每月多賺2000')" class="text-[11px] px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold transition">水電煤省10%＋兼職多賺$2,000</button>
+      </div>
+
+      <div id="aiResultBanner" class="hidden p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs space-y-1">
+        <p id="aiResultSummary" class="font-black text-teal-950"></p>
+        <p id="aiResultAdvice" class="text-teal-800 leading-relaxed"></p>
+      </div>
     </div>
   </section>
 
@@ -274,6 +399,8 @@
     let compareChart = null;
     let catCompareChart = null;
     let memCompareChart = null;
+    let longtermChart = null;
+    let goalProgressChart = null;
 
     let activeConsequenceView = 'chart';
     let expandedCategories = new Set();
@@ -288,6 +415,13 @@
     let expenseItemsState = []; // { key, memberId, memberLabel, categoryId, itemName, origAmount, adjustedAmount, enabled }
     let memberIncomeState = []; // { id, label, origIncome, adjustedIncome }
     let customItemsState = [];  // { id, label, memberId, type, amount, unit, enabled }
+    let savingsGoalState = {
+      enabled: false,
+      targetAmount: 100000,
+      duration: 3,
+      unit: 'years',
+      returnPct: 4.5
+    };
 
     function getLocalMonthStr() {
       const now = new Date();
@@ -319,7 +453,7 @@
 
     window.switchConsequenceView = function(view) {
       activeConsequenceView = view;
-      ['chart', 'table', 'cat', 'mem'].forEach(v => {
+      ['chart', 'table', 'cat', 'mem', 'longterm', 'goal'].forEach(v => {
         document.getElementById(`cview-${v}`).classList.toggle('hidden', v !== view);
         const btn = document.getElementById(`cbtn-${v}`);
         if (v === view) {
@@ -336,9 +470,103 @@
     function renderActiveConsequenceView() {
       if (activeConsequenceView === 'chart' || activeConsequenceView === 'table') {
         renderImpactTab();
-      } else {
+      } else if (activeConsequenceView === 'cat' || activeConsequenceView === 'mem') {
         renderBreakdownTab();
+      } else if (activeConsequenceView === 'longterm') {
+        renderLongtermTab();
+      } else if (activeConsequenceView === 'goal') {
+        renderGoalTab();
       }
+    }
+
+    window.openSavingsGoalFromTab = function() {
+      if (!savingsGoalState.enabled) toggleSavingsGoal();
+      document.getElementById('savingsGoalCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    function renderLongtermTab() {
+      const s = computeSnapshot();
+      const dNet = s.afterNet - s.beforeNet;
+      const r = 0.045 / 12;
+      const years = [1, 3, 5, 10, 20];
+      const simpleVals = years.map(y => dNet * 12 * y);
+      const compVals = years.map(y => calcFutureValue(dNet, y * 12, r));
+
+      const fmtSigned = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toLocaleString()}`;
+      document.getElementById('lt1yVal').textContent = fmtSigned(simpleVals[0]);
+      document.getElementById('lt5yVal').textContent = fmtSigned(simpleVals[2]);
+      document.getElementById('lt10yCompVal').textContent = fmtSigned(compVals[3]);
+      document.getElementById('lt20yCompVal').textContent = fmtSigned(compVals[4]);
+
+      if (longtermChart) longtermChart.destroy();
+      longtermChart = new Chart(document.getElementById('longtermCompareChart'), {
+        type: 'bar',
+        data: {
+          labels: years.map(y => `${y} 年`),
+          datasets: [
+            { label: '單純儲蓄累計 (0%)', data: simpleVals, backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: '複利滾存累計 (年化 4.5%)', data: compVals, backgroundColor: '#0d9488', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { ticks: { callback: v => '$' + v.toLocaleString() } } }
+        }
+      });
+    }
+
+    function renderGoalTab() {
+      const s = computeSnapshot();
+      updateSavingsGoalUI(s);
+      if (!savingsGoalState.enabled) return;
+
+      const m = computeSavingsGoalMetrics(s);
+      const steps = 6;
+      const labels = [];
+      const projSeries = [];
+      const targetSeries = [];
+      const monthlyRate = (m.annualReturnPct / 100) / 12;
+
+      for (let i = 0; i <= steps; i++) {
+        const mo = Math.round((m.totalMonths * i) / steps);
+        labels.push(mo === 0 ? '起點' : `${mo} 個月`);
+        projSeries.push(calcFutureValue(m.extraMonthlySaving, mo, monthlyRate));
+        targetSeries.push(m.targetAmount);
+      }
+
+      if (goalProgressChart) goalProgressChart.destroy();
+      goalProgressChart = new Chart(document.getElementById('goalProgressChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '預計額外累積軌跡',
+              data: projSeries,
+              borderColor: m.isAchieved ? '#059669' : '#d97706',
+              backgroundColor: m.isAchieved ? 'rgba(5, 150, 105, 0.12)' : 'rgba(217, 119, 6, 0.12)',
+              fill: true,
+              tension: 0.25,
+              borderWidth: 2.5
+            },
+            {
+              label: '額外儲蓄目標',
+              data: targetSeries,
+              borderColor: '#0f172a',
+              borderDash: [6, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { ticks: { callback: v => '$' + v.toLocaleString() } } }
+        }
+      });
     }
 
     window.toggleCategoryExpand = function(cid) {
@@ -785,8 +1013,148 @@
       document.getElementById('cmpYearlyGain').textContent = `${yearlyGain >= 0 ? '+' : '-'}$${Math.abs(yearlyGain).toLocaleString()} / 年`;
       document.getElementById('cmpRetireGain').textContent = `5年累計 ${fiveYearGain >= 0 ? '+' : '-'}$${Math.abs(fiveYearGain).toLocaleString()} · 20年複利(4.5%) ${twentyYrRetire >= 0 ? '+' : '-'}$${Math.abs(twentyYrRetire).toLocaleString()}`;
 
+      updateSavingsGoalUI(s);
       renderActiveConsequenceView();
     }
+
+    function calcFutureValue(monthlySaving, totalMonths, monthlyRate) {
+      if (totalMonths <= 0) return 0;
+      if (monthlyRate <= 0) return Math.round(monthlySaving * totalMonths);
+      return Math.round(monthlySaving * ((Math.pow(1 + monthlyRate, totalMonths) - 1) / monthlyRate));
+    }
+
+    function computeSavingsGoalMetrics(snapshot) {
+      const targetAmount = Math.max(0, Number(savingsGoalState.targetAmount) || 0);
+      const duration = Math.max(1, Number(savingsGoalState.duration) || 1);
+      const totalMonths = savingsGoalState.unit === 'years' ? duration * 12 : duration;
+      const annualReturnPct = Math.max(0, Number(savingsGoalState.returnPct) || 0);
+      const monthlyRate = (annualReturnPct / 100) / 12;
+
+      const extraMonthlySaving = snapshot.afterNet - snapshot.beforeNet;
+      const projectedExtra = calcFutureValue(extraMonthlySaving, totalMonths, monthlyRate);
+      const requiredMonthly = monthlyRate <= 0
+        ? Math.ceil(targetAmount / totalMonths)
+        : Math.ceil(targetAmount * monthlyRate / (Math.pow(1 + monthlyRate, totalMonths) - 1));
+
+      const monthlyGap = Math.max(0, requiredMonthly - extraMonthlySaving);
+      const monthlySurplus = Math.max(0, extraMonthlySaving - requiredMonthly);
+      const totalGap = targetAmount - projectedExtra;
+      const isAchieved = targetAmount > 0 && projectedExtra >= targetAmount;
+      const progressPct = targetAmount > 0
+        ? Math.max(0, Math.min(100, Math.round((projectedExtra / targetAmount) * 100)))
+        : 0;
+
+      return {
+        targetAmount,
+        totalMonths,
+        annualReturnPct,
+        extraMonthlySaving,
+        projectedExtra,
+        requiredMonthly,
+        monthlyGap,
+        monthlySurplus,
+        totalGap,
+        isAchieved,
+        progressPct
+      };
+    }
+
+    window.toggleSavingsGoal = function() {
+      savingsGoalState.enabled = !savingsGoalState.enabled;
+      const body = document.getElementById('savingsGoalBody');
+      const resultPanel = document.getElementById('goalResultPanel');
+      const btn = document.getElementById('btnToggleSavingsGoal');
+      const badge = document.getElementById('goalHeaderBadge');
+      const aiExampleBtn = document.getElementById('btnAiGoalExample');
+
+      const emptyNotice = document.getElementById('goalEmptyNotice');
+      body.classList.toggle('hidden', !savingsGoalState.enabled);
+      if (resultPanel) resultPanel.classList.toggle('hidden', !savingsGoalState.enabled);
+      if (emptyNotice) emptyNotice.classList.toggle('hidden', savingsGoalState.enabled);
+      if (aiExampleBtn) aiExampleBtn.classList.toggle('hidden', !savingsGoalState.enabled);
+
+      if (savingsGoalState.enabled) {
+        btn.textContent = '✖️ 暫時關閉目標';
+        btn.className = 'px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-black shrink-0 transition';
+        badge.textContent = '已啟用（結果見下方「儲蓄目標效應」分頁）';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        onSavingsGoalInput();
+      } else {
+        btn.textContent = '➕ 設定額外儲蓄目標';
+        btn.className = 'px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black shrink-0 transition';
+        badge.textContent = '未啟用';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+    };
+
+    window.onSavingsGoalInput = function() {
+      savingsGoalState.targetAmount = Math.max(0, Number(document.getElementById('goalAmountInput').value) || 0);
+      savingsGoalState.duration = Math.max(1, Number(document.getElementById('goalDurationInput').value) || 1);
+      savingsGoalState.unit = document.getElementById('goalDurationUnit').value || 'years';
+      savingsGoalState.returnPct = Math.max(0, Number(document.getElementById('goalReturnInput').value) || 0);
+      if (activeConsequenceView === 'goal') renderGoalTab();
+      else updateSavingsGoalUI(computeSnapshot());
+    };
+
+    function updateSavingsGoalUI(snapshot) {
+      const panel = document.getElementById('goalResultPanel');
+      const emptyNotice = document.getElementById('goalEmptyNotice');
+      if (!savingsGoalState.enabled) {
+        if (panel) panel.classList.add('hidden');
+        if (emptyNotice) emptyNotice.classList.remove('hidden');
+        return;
+      }
+      if (emptyNotice) emptyNotice.classList.add('hidden');
+      panel.classList.remove('hidden');
+      const m = computeSavingsGoalMetrics(snapshot);
+
+      const statusBadge = document.getElementById('goalStatusBadge');
+      const progressBar = document.getElementById('goalProgressBar');
+
+      document.getElementById('goalProgressText').textContent = `達成率 ${m.progressPct}%`;
+      progressBar.style.width = `${m.progressPct}%`;
+
+      if (m.isAchieved) {
+        panel.className = 'p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3';
+        statusBadge.textContent = `✅ 已達標（預計多儲 $${Math.abs(m.totalGap).toLocaleString()}）`;
+        statusBadge.className = 'text-xs font-black px-3 py-1 rounded-full bg-emerald-600 text-white';
+        progressBar.className = 'h-full bg-emerald-500 transition-all duration-300';
+      } else {
+        panel.className = 'p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3';
+        statusBadge.textContent = `⚠️ 尚未達標（額外儲蓄尚差 $${Math.max(0, m.totalGap).toLocaleString()}）`;
+        statusBadge.className = 'text-xs font-black px-3 py-1 rounded-full bg-amber-500 text-white';
+        progressBar.className = 'h-full bg-amber-500 transition-all duration-300';
+      }
+
+      const fmtMoney = (v) => `${v >= 0 ? '' : '-'}$${Math.abs(v).toLocaleString()}`;
+      document.getElementById('goalProjectedAfter').textContent = fmtMoney(m.projectedExtra);
+      document.getElementById('goalExtraMonthlyLabel').textContent = `每月額外儲蓄：${m.extraMonthlySaving >= 0 ? '+' : '-'}$${Math.abs(m.extraMonthlySaving).toLocaleString()} / 月`;
+      document.getElementById('goalTargetDisplay').textContent = `$${m.targetAmount.toLocaleString()}`;
+      document.getElementById('goalTermDisplay').textContent = `${m.totalMonths} 個月 · 年化回報 ${m.annualReturnPct}%`;
+      document.getElementById('goalRequiredMonthly').textContent = `$${m.requiredMonthly.toLocaleString()} / 月`;
+      document.getElementById('goalCurrentMonthly').textContent = `調整後總淨結餘：${fmtMoney(snapshot.afterNet)} / 月`;
+
+      const gapEl = document.getElementById('goalMonthlyGap');
+      const hintEl = document.getElementById('goalGapHint');
+      if (m.isAchieved) {
+        gapEl.textContent = `盈餘 +$${m.monthlySurplus.toLocaleString()} / 月`;
+        gapEl.className = 'text-base font-black text-emerald-700 mt-0.5';
+        hintEl.textContent = '目前調整帶來的額外儲蓄已可達標';
+      } else {
+        gapEl.textContent = `尚差 $${m.monthlyGap.toLocaleString()} / 月`;
+        gapEl.className = 'text-base font-black text-rose-600 mt-0.5';
+        hintEl.textContent = '看完結果可於最下方 AI 助手詢問建議';
+      }
+    }
+
+    window.askAiForGoalAdvice = function() {
+      const form = document.getElementById('aiScenarioForm');
+      const input = document.getElementById('aiPromptInput');
+      if (!savingsGoalState.enabled) toggleSavingsGoal();
+      input.value = '請根據我哋設定的額外儲蓄目標，建議點樣調整家庭開支或增加收入先可以達標？';
+      form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      form.dispatchEvent(new Event('submit'));
+    };
 
     // ==================== 分頁 2：收支與長遠後果 ====================
     function renderImpactTab() {
@@ -965,6 +1333,9 @@
       btn.disabled = true;
       btn.textContent = 'AI 分析中...';
 
+      const snap = computeSnapshot();
+      const goalMetrics = savingsGoalState.enabled ? computeSavingsGoalMetrics(snap) : null;
+
       const context = {
         members: memberIncomeState.map(m => ({ id: m.id, name: m.label, monthlyIncome: m.origIncome })),
         expenseItems: expenseItemsState.map(it => ({
@@ -978,7 +1349,17 @@
         })),
         currentRent: adjustedRent,
         monthlyTax: fixedMonthlyTax,
-        govAllowance: adjustedGovAllowance
+        govAllowance: adjustedGovAllowance,
+        savingsGoal: goalMetrics ? {
+          targetExtraAmount: goalMetrics.targetAmount,
+          totalMonths: goalMetrics.totalMonths,
+          annualReturnPct: goalMetrics.annualReturnPct,
+          extraMonthlySaving: goalMetrics.extraMonthlySaving,
+          projectedExtra: goalMetrics.projectedExtra,
+          requiredExtraMonthly: goalMetrics.requiredMonthly,
+          monthlyGap: goalMetrics.monthlyGap,
+          isAchieved: goalMetrics.isAchieved
+        } : null
       };
 
       try {
@@ -1064,6 +1445,53 @@
     }
 
     function runLocalScenarioParser(text) {
+      if (savingsGoalState.enabled && /目標|儲蓄|達標|點樣|如何|建議|夠唔夠/.test(text)) {
+        const snap = computeSnapshot();
+        const gm = computeSavingsGoalMetrics(snap);
+        if (gm.isAchieved) {
+          return {
+            summary: `目前調整帶來的每月額外儲蓄 $${gm.extraMonthlySaving.toLocaleString()}，已足夠達成 $${gm.targetAmount.toLocaleString()} 額外儲蓄目標！`,
+            advice: `按 ${gm.totalMonths} 個月及年化 ${gm.annualReturnPct}% 投資回報計算，預計可額外累積 $${gm.projectedExtra.toLocaleString()}（比目標多 $${Math.abs(gm.totalGap).toLocaleString()}），可安心維持現有調整方案。`,
+            itemAdjustments: [], customItems: [], memberIncomeDeltas: [], rentDelta: 0, govAllowanceDelta: 0
+          };
+        }
+
+        const priorityCats = ['entertainment', 'shopping', 'food', 'other', 'transport', 'housing'];
+        const candidates = expenseItemsState
+          .filter(it => it.enabled && it.adjustedAmount > 0)
+          .sort((a, b) => {
+            const pa = priorityCats.indexOf(a.categoryId);
+            const pb = priorityCats.indexOf(b.categoryId);
+            const ra = pa === -1 ? 99 : pa;
+            const rb = pb === -1 ? 99 : pb;
+            return ra !== rb ? ra - rb : b.adjustedAmount - a.adjustedAmount;
+          });
+
+        let remainingGap = gm.monthlyGap;
+        const itemAdjustments = [];
+        const planNotes = [];
+        for (const it of candidates) {
+          if (remainingGap <= 0) break;
+          const maxCut = Math.max(100, Math.round(it.adjustedAmount * 0.25));
+          const cut = Math.min(remainingGap, maxCut, it.adjustedAmount);
+          if (cut <= 0) continue;
+          const nextVal = Math.max(0, it.adjustedAmount - cut);
+          itemAdjustments.push({ itemKey: it.key, newMonthlyAmount: nextVal });
+          planNotes.push(`「${it.itemName}」月減 $${cut.toLocaleString()}`);
+          remainingGap -= cut;
+        }
+
+        return {
+          summary: planNotes.length
+            ? `額外儲蓄目標尚差 $${gm.monthlyGap.toLocaleString()}/月，建議試算：${planNotes.join('、')}`
+            : `額外儲蓄目標尚差 $${gm.monthlyGap.toLocaleString()}/月，建議由兼職增收或檢視固定開支著手。`,
+          advice: remainingGap <= 0
+            ? `已為您從彈性較高的開支項目額外節省共 $${gm.monthlyGap.toLocaleString()}/月並套用模擬，請查看上方「調整後果分析」內的目標達成程度是否已轉為達標！`
+            : `單靠削減上述彈性開支約可額外補回 $${(gm.monthlyGap - remainingGap).toLocaleString()}/月，仍差 $${remainingGap.toLocaleString()}/月，建議同時考慮家庭成員兼職增收或調整目標年期。`,
+          itemAdjustments, customItems: [], memberIncomeDeltas: [], rentDelta: 0, govAllowanceDelta: 0
+        };
+      }
+
       const clauses = text.split(/[，,、。；;]|同埋|加上|而且|並/).map(s => s.trim()).filter(Boolean);
       const itemAdjustments = [];
       const customItems = [];
@@ -1174,6 +1602,11 @@
 
       const afterNetText = document.getElementById('cmpAfterNet').textContent;
       const yearlyGainText = document.getElementById('cmpYearlyGain').textContent;
+      let goalSuffix = '';
+      if (savingsGoalState.enabled) {
+        const gm = computeSavingsGoalMetrics(computeSnapshot());
+        goalSuffix = `｜目標 $${gm.targetAmount.toLocaleString()} (${gm.isAchieved ? '已達標' : '尚差 $' + Math.max(0, gm.totalGap).toLocaleString()})`;
+      }
 
       window.parent.postMessage({
         type: 'SAVE_MEETING_PLAN',
@@ -1181,7 +1614,7 @@
           id: 'mp_' + Date.now(),
           title: title.trim(),
           monthStr: monthPicker.value,
-          summary: `${afterNetText}（年效應 ${yearlyGainText}）`,
+          summary: `${afterNetText}（年效應 ${yearlyGainText}）${goalSuffix}`,
           createdAt: new Date().toISOString().split('T')[0]
         }
       }, '*');
