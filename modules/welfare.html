@@ -214,7 +214,6 @@
       childAllowanceFull: 1150, childAllowanceThreeQuarter: 863, childAllowanceHalf: 575
     },
     textbook: { afiFullDefault: 46292, afiFull3Person: 56044, afiFull4Person: 51561, afiHalfLimit: 89515 },
-    studentGrant: { amountPerStudent: 2500 },
     internetSubsidy: { fullAmount: 1600, halfAmount: 800 },
     medicalWaiver: {
       incomeFull: { 1: 11250, 2: 18000, 3: 22500, 4: 27750, 5: 31875, 6: 35625 },
@@ -278,21 +277,18 @@
           </div>
           <div class="form-group">
             <label>每月有薪工時（小時）</label>
-            <input type="number" min="0" max="744" value="${m.monthlyWorkHours}" onchange="updateMember(${m.id}, 'monthlyWorkHours', Number(this.value))">
-          </div>
-          <div class="form-group">
-            <label>每月無償照顧時數（小時）</label>
-            <input type="number" min="0" max="744" value="${m.monthlyCareHours}" onchange="updateMember(${m.id}, 'monthlyCareHours', Number(this.value))">
+            <input type="number" min="0" max="744" value="${m.monthlyWorkHours || 0}" onchange="updateMember(${m.id}, 'monthlyWorkHours', Number(this.value))">
           </div>
           <div class="form-group">
             <label>個人流動及非自住資產（HK$）</label>
-            <input type="number" min="0" value="${m.liquidAssets}" onchange="updateMember(${m.id}, 'liquidAssets', Number(this.value))">
+            <input type="number" min="0" value="${m.liquidAssets || 0}" onchange="updateMember(${m.id}, 'liquidAssets', Number(this.value))">
           </div>
         </div>
         <div class="checkbox-row">
           <label class="checkbox-label"><input type="checkbox" ${m.isStudent ? 'checked' : ''} onchange="updateMember(${m.id}, 'isStudent', this.checked)">全日制學生（中小學/幼稚園/大專）</label>
           <label class="checkbox-label"><input type="checkbox" ${m.isDisabled ? 'checked' : ''} onchange="updateMember(${m.id}, 'isDisabled', this.checked)">嚴重殘疾（醫生證明）</label>
           <label class="checkbox-label"><input type="checkbox" ${m.isWaitingCare ? 'checked' : ''} onchange="updateMember(${m.id}, 'isWaitingCare', this.checked)">正輪候社署資助長期護理服務</label>
+          <label class="checkbox-label"><input type="checkbox" ${m.isCarer ? 'checked' : ''} onchange="updateMember(${m.id}, 'isCarer', this.checked)">主要照顧者（申明具足夠照顧時數及符合照顧者津貼條件）</label>
         </div>
       </div>
     `).join('');
@@ -301,9 +297,9 @@
   function addMember() {
     members.push({
       id: nextMemberId++, label: '', role: members.length === 0 ? 'core_adult' : 'child',
-      age: members.length === 0 ? 35 : 8, marital: 'single', monthlyIncome: 0,
-      monthlyWorkHours: 0, monthlyCareHours: 0, liquidAssets: 0,
-      isStudent: members.length > 0, isDisabled: false, isWaitingCare: false
+      age: 0, marital: 'single', monthlyIncome: 0,
+      monthlyWorkHours: 0, liquidAssets: 0,
+      isStudent: false, isDisabled: false, isWaitingCare: false, isCarer: false
     });
     window.exportWelfarePng = async function() {
     const target = document.getElementById('page-results');
@@ -501,14 +497,14 @@
       });
     }
 
-    // 5. 照顧者津貼
+    // 5. 照顧者津貼（以照顧者條件聲明評估，因不要求輸入具體照顧時數）
     const careRecipients = members.filter(m => m.isWaitingCare || m.isDisabled);
-    const qualifiedCarers = members.filter(m => m.monthlyCareHours >= 80 && !(m.isWaitingCare && careRecipients.length === 1));
+    const qualifiedCarers = members.filter(m => (m.isCarer || Number(m.monthlyCareHours || 0) >= 80) && !(m.isWaitingCare && careRecipients.length === 1));
     const carerIncomeCap = getBySize(RULES_2026.carer.incomeLimit, totalMembers);
 
     if (careRecipients.length > 0 && qualifiedCarers.length > 0 && totalIncome <= carerIncomeCap) {
-      const topCarer = qualifiedCarers.sort((a, b) => b.monthlyCareHours - a.monthlyCareHours)[0];
-      const isDouble = careRecipients.length >= 2 && topCarer.monthlyCareHours >= 120;
+      const topCarer = qualifiedCarers[0];
+      const isDouble = careRecipients.length >= 2;
       const carerAmount = isDouble ? RULES_2026.carer.doubleAmount : RULES_2026.carer.singleAmount;
       const isMutex = cssaNormalEligible || oalaEligibleCount > 0;
       const carerName = topCarer.label || `成員#${members.indexOf(topCarer) + 1}`;
@@ -516,11 +512,11 @@
       eligibleSchemes.push({
         id: 'carer', type: isMutex ? 'mutex' : 'monthly_cash',
         name: '照顧者生活津貼（護老者 / 殘疾人士照顧者）', dept: '社會福利署（全戶入息審查，免資產審查）',
-        badge: isMutex ? '合資格（照顧者如領綜援/長生津不可兼領）' : '合資格（按月發放）',
-        amountText: `每月 HK$${carerAmount.toLocaleString()}${isDouble ? '（照顧2位或以上且達120小時）' : ''}`,
+        badge: isMutex ? '有機會合資格（照顧者如領綜援/長生津不可兼領）' : '有機會合資格（需符合足夠照顧時數及相關條件）',
+        amountText: `預計每月 HK$${carerAmount.toLocaleString()}${isDouble ? '（照顧2位或以上且達120小時）' : ''}`,
         monthlyValue: isMutex ? 0 : carerAmount,
-        detail: `照顧者（${carerName}）每月提供 ${topCarer.monthlyCareHours} 小時照顧，全戶月入 HK$${totalIncome.toLocaleString()} ≤ 上限 HK$${carerIncomeCap.toLocaleString()}，免資產審查。`,
-        note: isMutex ? '提醒：若照顧者本人領取綜援或長生津則不可兼領。' : ''
+        detail: `照顧者（${carerName}）已申明具足夠照顧時數（一般需 ≥ 80 小時；2位或以上需 ≥ 120 小時）及相關條件，全戶月入 HK$${totalIncome.toLocaleString()} ≤ 上限 HK$${carerIncomeCap.toLocaleString()}，免資產審查，有機會可申請照顧者津貼。`,
+        note: isMutex ? '提醒：若照顧者本人領取綜援或長生津則不可兼領，實際審批以社署核實照顧時數及條件為準。' : '提醒：實際審批須符合社署每月最低照顧時數及其他相關資格條件。'
       });
     }
 
@@ -572,18 +568,6 @@
         badge: '按年發放（不折算月均）',
         amountText: `按年發放 — 每年 HK$${netAmount.toLocaleString()}`, monthlyValue: 0,
         detail: `凡符合學校書簿津貼資格之家庭，可同時獲發上網費津貼。`
-      });
-    }
-
-    // 9. 學生津貼 $2,500
-    if (students.length > 0) {
-      const totalStudentGrant = students.length * RULES_2026.studentGrant.amountPerStudent;
-      eligibleSchemes.push({
-        id: 'student_grant', type: 'annual',
-        name: '學生津貼（免入息及資產審查）', dept: '教育局（按每名合資格學生發放）',
-        badge: '按年發放（不折算月均）',
-        amountText: `按年發放 — 每年 HK$${totalStudentGrant.toLocaleString()}（每名學生 $2,500 × ${students.length}人）`, monthlyValue: 0,
-        detail: `家中有 ${students.length} 名全日制學生，每年無須經濟審查即可獲發放。`
       });
     }
 

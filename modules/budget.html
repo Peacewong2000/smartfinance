@@ -391,6 +391,20 @@
               </span>
               <span id="msRentAmount" class="font-bold">$0</span>
             </div>
+            <div id="msMortgageRow" class="hidden flex items-center justify-between text-slate-700">
+              <span class="flex items-center gap-1.5">
+                <span>🏦 按揭供款</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">資料中心設定</span>
+              </span>
+              <span id="msMortgageAmount" class="font-bold">$0</span>
+            </div>
+            <div id="msDebtRow" class="hidden flex items-center justify-between text-slate-700">
+              <span class="flex items-center gap-1.5">
+                <span>💳 其他負債還款</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">資料中心設定</span>
+              </span>
+              <span id="msDebtAmount" class="font-bold">$0</span>
+            </div>
             <div class="flex items-center justify-between text-slate-700">
               <span class="flex items-center gap-1.5">
                 <span>🏛️ 每月平均稅項</span>
@@ -676,12 +690,14 @@
       const monthDailyLogged = monthAllFamily.filter(e => e.categoryId !== 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
 
       const profileRent = Number(familyData.monthlyRent ?? familyData.housing?.monthlyRent ?? 0);
+      const profileMortgage = Number(familyData.monthlyMortgage ?? familyData.housing?.monthlyMortgage ?? 0);
+      const profileDebtMonthly = Number(familyData.otherDebtMonthly ?? familyData.liabilities?.otherDebtMonthly ?? 0);
       const profileAnnualTax = familyData.annualTax !== undefined ? Number(familyData.annualTax || 0) : Number(familyData.monthlyTax || 0) * 12;
       const profileTax = familyData.annualTax !== undefined ? Math.round(profileAnnualTax / 12) : Number(familyData.monthlyTax || 0);
       const profileIns = Number(familyData.monthlyInsurance || 0);
 
       const effectiveMonthRent = monthRentLogged > 0 ? monthRentLogged : profileRent;
-      const familyTotalWithFixed = effectiveMonthRent + profileTax + profileIns + monthDailyLogged;
+      const familyTotalWithFixed = effectiveMonthRent + profileMortgage + profileDebtMonthly + profileTax + profileIns + monthDailyLogged;
       const scopedSum = monthScoped.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
 
       const memberIncome = Number(familyData.memberMonthlyIncome ?? (familyData.members || []).filter(m => m.id !== 'family_shared').reduce((s, m) => s + Number(m.monthlyIncome || 0), 0));
@@ -700,7 +716,7 @@
       if (viewScope === 'family') {
         document.getElementById('statTotalLabel').textContent = '本月家庭總開支';
         document.getElementById('statTotalAmount').textContent = `$${familyTotalWithFixed.toLocaleString()}`;
-        document.getElementById('statTotalSub').textContent = `租金 $${effectiveMonthRent.toLocaleString()} · 稅 $${profileTax.toLocaleString()} · 保費 $${profileIns.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}`;
+        document.getElementById('statTotalSub').textContent = `住屋(租/按揭) $${(effectiveMonthRent + profileMortgage).toLocaleString()} · 稅 $${profileTax.toLocaleString()} · 保費 $${profileIns.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}${profileDebtMonthly > 0 ? ` · 負債 $${profileDebtMonthly.toLocaleString()}` : ''}`;
       } else {
         document.getElementById('statTotalLabel').textContent = '本月個人經手開支';
         document.getElementById('statTotalAmount').textContent = `$${scopedSum.toLocaleString()}`;
@@ -719,6 +735,16 @@
       document.getElementById('msGovAllowance').textContent = `$${govAllowance.toLocaleString()}`;
       document.getElementById('msTotalExpense').textContent = `$${familyTotalWithFixed.toLocaleString()}`;
       document.getElementById('msRentAmount').textContent = `$${effectiveMonthRent.toLocaleString()}`;
+      const mortRow = document.getElementById('msMortgageRow');
+      if (mortRow) {
+        mortRow.classList.toggle('hidden', profileMortgage <= 0);
+        document.getElementById('msMortgageAmount').textContent = `$${profileMortgage.toLocaleString()}`;
+      }
+      const debtRow = document.getElementById('msDebtRow');
+      if (debtRow) {
+        debtRow.classList.toggle('hidden', profileDebtMonthly <= 0);
+        document.getElementById('msDebtAmount').textContent = `$${profileDebtMonthly.toLocaleString()}`;
+      }
       const rentTag = document.getElementById('msRentSourceTag');
       if (monthRentLogged > 0) {
         rentTag.textContent = '收支表實記';

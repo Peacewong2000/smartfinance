@@ -543,9 +543,44 @@
             <p id="govAllowanceHint" class="text-[11px] text-slate-400 mt-1">如在職家庭津貼、長生津、生果金、綜援或照顧者津貼等每月現金津貼（計入家庭總收入）</p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">🏠 自住物業淨值 (HK$)</label>
-            <input type="number" id="profOwnerProperty" min="0" step="10000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
-            <span class="text-[11px] text-slate-400 block mt-1">大於 0 則自動識別為「持有自住物業」（供社會援助與退休規劃使用）</span>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🏠 自住物業估值／市值 (HK$)</label>
+            <input type="number" id="profOwnerProperty" min="0" step="10000" oninput="updateProfileSummary()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+            <span class="text-[11px] text-slate-400 block mt-1">大於 0 則自動識別為「持有自住物業」（長生津豁免審查，供退休與淨資產計算）</span>
+          </div>
+        </div>
+
+        <!-- 按揭供款與家庭負債概況 -->
+        <div class="p-4 rounded-2xl bg-amber-50/40 border border-amber-200/80 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-black text-amber-950">🏦 按揭開支與家庭負債概況（無資料請填 0）</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">按揭與負債每月還款會計入家庭固定現金流；退休推算會於供完樓後自動停止扣款</p>
+            </div>
+            <span id="profNetWorthSummary" class="text-[11px] font-black px-2.5 py-1 rounded-full bg-white border border-amber-200 text-slate-700">家庭淨資產 $0</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">🏠 每月按揭供款 (HK$/月)</label>
+              <input type="number" id="profMonthlyMortgage" min="0" step="100" oninput="updateProfileSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">⏳ 尚餘按揭年期 (年)</label>
+              <input type="number" id="profMortgageYearsLeft" min="0" max="40" step="1" oninput="updateProfileSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">📄 尚餘按揭本金 (HK$)</label>
+              <input type="number" id="profMortgageBalance" min="0" step="10000" oninput="updateProfileSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">💳 其他負債總額（私貸／稅貸／卡數）(HK$)</label>
+              <input type="number" id="profOtherDebtBalance" min="0" step="1000" oninput="updateProfileSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">💸 其他負債每月還款 (HK$/月)</label>
+              <input type="number" id="profOtherDebtMonthly" min="0" step="100" oninput="updateProfileSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800" />
+            </div>
           </div>
         </div>
 
@@ -1083,6 +1118,31 @@
       return Number(familyData.monthlyInsurance || 0);
     }
 
+    function getEffectiveMonthlyMortgage() {
+      if (!familyData) return 0;
+      return Number(familyData.housing?.monthlyMortgage ?? familyData.monthlyMortgage ?? 0);
+    }
+
+    function getEffectiveMortgageYearsLeft() {
+      if (!familyData) return 0;
+      return Number(familyData.housing?.mortgageYearsLeft ?? 0);
+    }
+
+    function getEffectiveMortgageBalance() {
+      if (!familyData) return 0;
+      return Number(familyData.housing?.mortgageBalance ?? 0);
+    }
+
+    function getEffectiveOtherDebtBalance() {
+      if (!familyData) return 0;
+      return Number(familyData.liabilities?.otherDebtBalance ?? 0);
+    }
+
+    function getEffectiveOtherDebtMonthly() {
+      if (!familyData) return 0;
+      return Number(familyData.liabilities?.otherDebtMonthly ?? 0);
+    }
+
     function getEffectiveMonthlyExpense() {
       return getEffectiveMonthlyRent() + getEffectiveMonthlyTax() + getEffectiveMonthlyInsurance() + getEffectiveDailyExpense();
     }
@@ -1298,13 +1358,15 @@
       const monthDailyLogged = monthAll.filter(e => e.categoryId !== 'rent').reduce((s, e) => s + Number(e.amount || 0), 0);
 
       const effRent = getEffectiveMonthlyRent();
+      const effMortgage = getEffectiveMonthlyMortgage();
+      const effDebtMonthly = getEffectiveOtherDebtMonthly();
       const effTax = getEffectiveMonthlyTax();
       const effIns = getEffectiveMonthlyInsurance();
       const effDaily = getEffectiveDailyExpense();
-      const profileTotalExpense = effRent + effTax + effIns + effDaily;
+      const profileTotalExpense = effRent + effMortgage + effDebtMonthly + effTax + effIns + effDaily;
 
       const actualMonthRent = monthRentLogged > 0 ? monthRentLogged : effRent;
-      const famMonthTotalSpent = actualMonthRent + effTax + effIns + monthDailyLogged;
+      const famMonthTotalSpent = actualMonthRent + effMortgage + effDebtMonthly + effTax + effIns + monthDailyLogged;
 
       const memberIncome = getEffectiveMemberMonthlyIncome();
       const govAllowance = getEffectiveMonthlyGovAllowance();
@@ -1326,7 +1388,7 @@
       document.getElementById('dashFamMonthIncome').textContent = `$${totalFamIncome.toLocaleString()}`;
       document.getElementById('dashFamIncomeSub').textContent = `成員月入 $${memberIncome.toLocaleString()} + 政府津貼 $${govAllowance.toLocaleString()}`;
       document.getElementById('dashFamMonthSpent').textContent = `$${famMonthTotalSpent.toLocaleString()}`;
-      document.getElementById('dashFamSpentSub').textContent = `租金 $${actualMonthRent.toLocaleString()} · 稅 $${effTax.toLocaleString()} · 保費 $${effIns.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}`;
+      document.getElementById('dashFamSpentSub').textContent = `住屋(租/按揭) $${(actualMonthRent + effMortgage).toLocaleString()} · 稅 $${effTax.toLocaleString()} · 保費 $${effIns.toLocaleString()} · 日常 $${monthDailyLogged.toLocaleString()}${effDebtMonthly > 0 ? ` · 負債 $${effDebtMonthly.toLocaleString()}` : ''}`;
       const remEl = document.getElementById('dashFamRemaining');
       remEl.textContent = `${net >= 0 ? '+' : '-'}$${Math.abs(net).toLocaleString()}`;
       remEl.className = `text-base font-black ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
@@ -1413,20 +1475,28 @@
       const govAllowance = getEffectiveMonthlyGovAllowance();
       const householdIncome = memberIncome + govAllowance;
 
-      // 家庭總開支 = 租金 + 稅 + 保費 + 日常開支
+      // 家庭總開支 = 租金 + 按揭 + 負債還款 + 稅 + 保費 + 日常開支
       const effRent = getEffectiveMonthlyRent();
+      const effMortgage = getEffectiveMonthlyMortgage();
+      const mortgageYearsLeft = getEffectiveMortgageYearsLeft();
+      const mortgageBalance = getEffectiveMortgageBalance();
+      const effDebtMonthly = getEffectiveOtherDebtMonthly();
+      const otherDebtBalance = getEffectiveOtherDebtBalance();
       const effTax = getEffectiveMonthlyTax();
       const effIns = getEffectiveMonthlyInsurance();
       const effDaily = getEffectiveDailyExpense();
-      const householdTotalExpense = effRent + effTax + effIns + effDaily;
+      const householdTotalExpense = effRent + effMortgage + effDebtMonthly + effTax + effIns + effDaily;
 
       // 家庭總資產（流動存款、投資組合、MPF）
       const totalCash = realMembers.reduce((s, m) => s + Number(m.liquidAssets || 0), 0);
       const totalInvest = realMembers.reduce((s, m) => s + Number(m.investAssets || 0), 0);
       const totalMpf = realMembers.reduce((s, m) => s + Number(m.mpfAssets || 0), 0);
 
-      // 婚姻狀況：若本人已婚或家庭有配偶成員，視為夫婦合併
-      const hasSpouse = realMembers.some(m => m.role === 'spouse' || m.marital === 'married');
+      // 識別本人與配偶（若有配偶成員）
+      const spouseMember = realMembers.find(m => m.id !== me.id && (m.role === 'spouse' || (me.marital === 'married' && m.role === 'core_adult')));
+      const selfIncome = Number(me.monthlyIncome || 0);
+      const spouseIncome = Number(spouseMember?.monthlyIncome || 0);
+      const otherMemberIncome = Math.max(0, memberIncome - selfIncome - spouseIncome);
 
       // 退休後每月開支拆解（今日價值）：直接由家庭總收支 Profile 導入（租金 + 日常開支，剔除在職稅項）
       let expHousing = effRent;
@@ -1459,10 +1529,21 @@
       const sourceInfo = `已直接導入家庭總收支 Profile（月入 $${householdIncome.toLocaleString()}｜總開支 $${householdTotalExpense.toLocaleString()}）`;
 
       return {
-        currentAge: me.age || 42,
-        maritalStatus: hasSpouse ? 'couple' : 'single',
+        currentAge: Number(me.age || 0),
+        selfIncome,
+        selfGender: me.gender || 'M',
+        spouseAge: Number(spouseMember?.age || 0),
+        spouseIncome,
+        spouseGender: spouseMember?.gender || 'F',
+        otherIncomePreRetire: otherMemberIncome + govAllowance,
         hasProperty: (housing.ownerProperty || 0) > 0 ? 'yes' : 'no',
-        monthlyIncome: householdIncome > 0 ? householdIncome : 36000,
+        propertyValue: Number(housing.ownerProperty || 0),
+        monthlyMortgage: effMortgage,
+        mortgageYearsLeft,
+        mortgageBalance,
+        otherDebtBalance,
+        otherDebtMonthly: effDebtMonthly,
+        monthlyIncome: householdIncome,
         currentExpense: householdTotalExpense,
         currentCash: totalCash,
         currentInvest: totalInvest,
@@ -1477,6 +1558,9 @@
           govAllowance,
           householdIncome,
           rent: effRent,
+          mortgage: effMortgage,
+          mortgageYearsLeft,
+          otherDebtMonthly: effDebtMonthly,
           tax: effTax,
           insurance: effIns,
           daily: effDaily,
@@ -1499,7 +1583,7 @@
           id: idx + 1,
           label: `${m.emoji} ${m.name}`,
           role: m.role || 'core_adult',
-          age: Number(m.age) || 35,
+          age: Number(m.age) || 0,
           marital: m.marital || 'single',
           monthlyIncome: Number(m.monthlyIncome) || 0,
           monthlyWorkHours: Number(m.monthlyWorkHours) || 0,
@@ -1507,7 +1591,8 @@
           liquidAssets: Number(m.liquidAssets) || 0,
           isStudent: Boolean(m.isStudent),
           isDisabled: Boolean(m.isDisabled),
-          isWaitingCare: Boolean(m.isWaitingCare)
+          isWaitingCare: Boolean(m.isWaitingCare),
+          isCarer: Boolean(m.isCarer)
         }))
       };
     }
@@ -1548,6 +1633,8 @@
         const syncedFamilyData = {
           ...familyData,
           monthlyRent: effRent,
+          monthlyMortgage: getEffectiveMonthlyMortgage(),
+          otherDebtMonthly: getEffectiveOtherDebtMonthly(),
           annualTax: effAnnualTax,
           monthlyTax: effTax,
           monthlyInsurance: effIns,
@@ -1605,6 +1692,8 @@
         const syncedFamilyData = {
           ...familyData,
           monthlyRent: effRent,
+          monthlyMortgage: getEffectiveMonthlyMortgage(),
+          otherDebtMonthly: getEffectiveOtherDebtMonthly(),
           annualTax: effAnnualTax,
           monthlyTax: effTax,
           monthlyInsurance: effIns,
@@ -1673,12 +1762,25 @@
       const totalInc = memberInc + govInc;
 
       const rentVal = Number(document.getElementById('profMonthlyRent')?.value || 0);
+      const mortgageVal = Number(document.getElementById('profMonthlyMortgage')?.value || 0);
+      const otherDebtMonthlyVal = Number(document.getElementById('profOtherDebtMonthly')?.value || 0);
       const annualTaxVal = Math.max(0, Number(document.getElementById('profAnnualTax')?.value || 0));
       const taxVal = Math.round(annualTaxVal / 12);
       const insVal = Math.max(0, Number(document.getElementById('profMonthlyInsurance')?.value || 0));
       const dailyVal = Number(document.getElementById('profMonthlyBudget')?.value || 0);
-      const totalExp = rentVal + taxVal + insVal + dailyVal;
+      const totalExp = rentVal + mortgageVal + otherDebtMonthlyVal + taxVal + insVal + dailyVal;
       const net = totalInc - totalExp;
+
+      // 家庭淨資產計算（流動/投資/MPF + 物業市值 - 總負債）
+      const totalLiquidInvMpf = draftMembers.reduce((s, m) => s + Number(m.liquidAssets || 0) + Number(m.investAssets || 0) + Number(m.mpfAssets || 0), 0);
+      const propVal = Number(document.getElementById('profOwnerProperty')?.value || 0);
+      const mortgageBal = Number(document.getElementById('profMortgageBalance')?.value || 0);
+      const otherDebtBal = Number(document.getElementById('profOtherDebtBalance')?.value || 0);
+      const netWorth = totalLiquidInvMpf + propVal - mortgageBal - otherDebtBal;
+      const nwEl = document.getElementById('profNetWorthSummary');
+      if (nwEl) {
+        nwEl.textContent = `家庭淨資產 ${netWorth >= 0 ? '' : '-'}$${Math.abs(netWorth).toLocaleString()}（負債 $${(mortgageBal + otherDebtBal).toLocaleString()}）`;
+      }
 
       const taxHintEl = document.getElementById('annualTaxMonthlyHint');
       if (taxHintEl) {
@@ -1693,7 +1795,7 @@
       const expEl = document.getElementById('profSummaryExpense');
       if (expEl) expEl.textContent = `$${totalExp.toLocaleString()}`;
       const expSub = document.getElementById('profSummaryExpenseSub');
-      if (expSub) expSub.textContent = `租金 $${rentVal.toLocaleString()} ＋ 稅 $${taxVal.toLocaleString()} ＋ 保費 $${insVal.toLocaleString()} ＋ 日常 $${dailyVal.toLocaleString()}`;
+      if (expSub) expSub.textContent = `住屋(租/按揭) $${(rentVal + mortgageVal).toLocaleString()} ＋ 稅 $${taxVal.toLocaleString()} ＋ 保費 $${insVal.toLocaleString()} ＋ 日常 $${dailyVal.toLocaleString()}${otherDebtMonthlyVal > 0 ? ` ＋ 負債還款 $${otherDebtMonthlyVal.toLocaleString()}` : ''}`;
 
       const netEl = document.getElementById('profSummaryNet');
       if (netEl) {
@@ -1751,6 +1853,11 @@
       document.getElementById('profAnnualTax').value = getEffectiveAnnualTax();
       document.getElementById('profGovAllowance').value = Number(familyData.monthlyGovAllowance || 0);
       document.getElementById('profOwnerProperty').value = familyData.housing?.ownerProperty || 0;
+      document.getElementById('profMonthlyMortgage').value = getEffectiveMonthlyMortgage();
+      document.getElementById('profMortgageYearsLeft').value = getEffectiveMortgageYearsLeft();
+      document.getElementById('profMortgageBalance').value = getEffectiveMortgageBalance();
+      document.getElementById('profOtherDebtBalance').value = getEffectiveOtherDebtBalance();
+      document.getElementById('profOtherDebtMonthly').value = getEffectiveOtherDebtMonthly();
       document.getElementById('profMedicalCoverage').value = familyData.medicalCoverage || 'none';
       document.getElementById('profLifeCoverage').value = familyData.lifeCoverage || 'none';
       document.getElementById('profMonthlyInsurance').value = getEffectiveMonthlyInsurance();
@@ -1813,7 +1920,7 @@
                 </select>
               </div>
               <div>
-                <label class="block font-bold text-slate-600 mb-1">每月稅後入息 (HK$)</label>
+                <label class="block font-bold text-slate-600 mb-1">每月收入 (HK$)</label>
                 <input type="number" min="0" step="500" value="${m.monthlyIncome || 0}" onchange="updateDraftMember(${idx}, 'monthlyIncome', Number(this.value))" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-teal-800" />
               </div>
 
@@ -1835,8 +1942,11 @@
                   <input type="number" min="0" value="${m.monthlyWorkHours || 0}" onchange="updateDraftMember(${idx}, 'monthlyWorkHours', Number(this.value))" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-white" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-600 mb-1">照顧時數</label>
-                  <input type="number" min="0" value="${m.monthlyCareHours || 0}" onchange="updateDraftMember(${idx}, 'monthlyCareHours', Number(this.value))" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-white" />
+                  <label class="block font-bold text-slate-600 mb-1">性別</label>
+                  <select onchange="updateDraftMember(${idx}, 'gender', this.value)" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option value="M" ${m.gender !== 'F' ? 'selected' : ''}>男</option>
+                    <option value="F" ${m.gender === 'F' ? 'selected' : ''}>女</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -1853,6 +1963,10 @@
               <label class="inline-flex items-center gap-1.5 cursor-pointer">
                 <input type="checkbox" ${m.isWaitingCare ? 'checked' : ''} onchange="updateDraftMember(${idx}, 'isWaitingCare', this.checked)" class="rounded text-teal-600" />
                 <span>正輪候資助長期護理</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" ${m.isCarer ? 'checked' : ''} onchange="updateDraftMember(${idx}, 'isCarer', this.checked)" class="rounded text-teal-600" />
+                <span>主要照顧者（具足夠照顧時數及條件）</span>
               </label>
             </div>
           </div>
@@ -1888,6 +2002,11 @@
         });
 
         const inputRent = Math.max(0, Number(document.getElementById('profMonthlyRent').value) || 0);
+        const inputMortgage = Math.max(0, Number(document.getElementById('profMonthlyMortgage').value) || 0);
+        const inputMortgageYears = Math.max(0, Number(document.getElementById('profMortgageYearsLeft').value) || 0);
+        const inputMortgageBal = Math.max(0, Number(document.getElementById('profMortgageBalance').value) || 0);
+        const inputOtherDebtBal = Math.max(0, Number(document.getElementById('profOtherDebtBalance').value) || 0);
+        const inputOtherDebtMonthly = Math.max(0, Number(document.getElementById('profOtherDebtMonthly').value) || 0);
         const inputAnnualTax = Math.max(0, Number(document.getElementById('profAnnualTax').value) || 0);
         const inputMonthlyTax = Math.round(inputAnnualTax / 12);
         const inputDaily = Math.max(0, Number(document.getElementById('profMonthlyBudget').value) || 0);
@@ -1897,13 +2016,14 @@
         const inputLifeCov = document.getElementById('profLifeCoverage').value || 'none';
         const inputInsurance = Math.max(0, Number(document.getElementById('profMonthlyInsurance').value) || 0);
 
-        const savedMonthlyTotal = inputRent + inputMonthlyTax + inputInsurance + inputDaily;
+        const savedMonthlyTotal = inputRent + inputMortgage + inputOtherDebtMonthly + inputMonthlyTax + inputInsurance + inputDaily;
 
         const payloadUpdate = {
           members: [sharedObj, ...cleanedMembers],
           expenseSource: draftExpenseSource,
           ledgerImportedMonth: draftExpenseSource === 'ledger' ? draftLedgerImportedMonth : '',
           manualMonthlyRent: inputRent,
+          monthlyMortgage: inputMortgage,
           annualTax: inputAnnualTax,
           monthlyTax: inputMonthlyTax,
           medicalCoverage: inputMedCov,
@@ -1915,7 +2035,14 @@
           monthlyBudget: savedMonthlyTotal,
           housing: {
             monthlyRent: inputRent,
+            monthlyMortgage: inputMortgage,
+            mortgageYearsLeft: inputMortgageYears,
+            mortgageBalance: inputMortgageBal,
             ownerProperty: inputOwnerProperty
+          },
+          liabilities: {
+            otherDebtBalance: inputOtherDebtBal,
+            otherDebtMonthly: inputOtherDebtMonthly
           },
           profileCompleted: true
         };
