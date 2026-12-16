@@ -99,27 +99,27 @@
               <p id="coupleOalaStatusHint" class="text-[11px] text-indigo-700 font-medium">未填配偶年齡：長生津將按「單身人士（資產上限 ~$40.6萬）」計算</p>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">自住物業（豁免長生津資產審查）</label>
-                <select id="hasProperty" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm">
-                  <option value="no">租樓 / 無自住物業</option>
-                  <option value="yes">持有自住物業</option>
-                </select>
-              </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">自住物業（豁免長生津資產審查）</label>
+              <select id="hasProperty" onchange="togglePropertyFields()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm">
+                <option value="no">租樓 / 無自住物業</option>
+                <option value="yes">持有自住物業</option>
+              </select>
+            </div>
+            <div id="propertyDetailsBox" class="hidden space-y-3 p-3 rounded-lg bg-white border border-slate-200">
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">自住物業市值 (HK$)</label>
                 <input type="number" id="propertyValue" value="0" min="0" step="10000" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold" />
               </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">每月按揭供款 (HK$/月)</label>
-                <input type="number" id="monthlyMortgage" value="0" min="0" step="100" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">尚餘按揭年期 (年，供完歸 0)</label>
-                <input type="number" id="mortgageYearsLeft" value="0" min="0" max="40" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold" />
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">每月按揭供款 (HK$/月)</label>
+                  <input type="number" id="monthlyMortgage" value="0" min="0" step="100" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">尚餘按揭年期 (年，供完歸 0)</label>
+                  <input type="number" id="mortgageYearsLeft" value="0" min="0" max="40" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold" />
+                </div>
               </div>
             </div>
           </div>
@@ -390,6 +390,7 @@
             <span id="oalaTriggerBadge" class="font-semibold"></span>
           </div>
         </div>
+        <div id="coverageCustomLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 text-[11px] font-bold text-slate-700"></div>
         <div class="h-80 w-full">
           <canvas id="coverageStackedChart"></canvas>
         </div>
@@ -407,6 +408,7 @@
             📊 切換為獨立折線（不堆疊）
           </button>
         </div>
+        <div id="netBalanceCustomLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 text-[11px] font-bold text-slate-700"></div>
         <div class="h-72 w-full">
           <canvas id="netBalanceChart"></canvas>
         </div>
@@ -596,6 +598,18 @@
     };
     if (typeof Chart !== 'undefined' && Chart.register) {
       Chart.register(lifeExpectancyLinePlugin);
+    }
+
+    function togglePropertyFields() {
+      const hasProp = document.getElementById('hasProperty')?.value === 'yes';
+      const box = document.getElementById('propertyDetailsBox');
+      if (box) box.classList.toggle('hidden', !hasProp);
+      if (!hasProp) {
+        ['propertyValue', 'monthlyMortgage', 'mortgageYearsLeft'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = 0;
+        });
+      }
     }
 
     function updateLiveSummary() {
@@ -1198,25 +1212,35 @@
         }
       });
 
+      const covDatasets = [
+        { type: 'line', label: '預期總開支線', data: sl(p.expectedExpSeries), borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
+        ...(chartViewScope !== 'retire' ? [{ label: '在職收入', data: sl(p.workIncomeSeries), backgroundColor: '#64748b', stack: 'coverage', order: 1 }] : []),
+        { label: '政府津貼', data: sl(p.govSeries), backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
+        { label: '家人支援', data: sl(p.familySeries), backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
+        { label: '安老按揭', data: sl(p.rmSeries), backgroundColor: '#6366f1', stack: 'coverage', order: 1 },
+        { label: '其他收入', data: sl(p.otherSeries), backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
+        { label: '動用積蓄', data: sl(p.savingsDrawnSeries), backgroundColor: '#10b981', stack: 'coverage', order: 1 }
+      ].filter(ds => ds.type === 'line' || ds.data.some(v => v > 0));
+
+      const covLegendEl = document.getElementById('coverageCustomLegend');
+      if (covLegendEl) {
+        covLegendEl.innerHTML = covDatasets.map(ds => {
+          const swatch = ds.type === 'line'
+            ? `<span class="inline-block w-3.5 h-0.5 rounded-full" style="background:${ds.borderColor}"></span>`
+            : `<span class="inline-block w-2.5 h-2.5 rounded-xs" style="background:${ds.backgroundColor}"></span>`;
+          return `<span class="inline-flex items-center gap-1.5">${swatch}<span>${ds.label}</span></span>`;
+        }).join('');
+      }
+
       const ctx1 = document.getElementById('coverageStackedChart').getContext('2d');
       if (coverageChartInstance) coverageChartInstance.destroy();
       coverageChartInstance = new Chart(ctx1, {
         type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { type: 'line', label: '預期總開支線 (通脹調整後)', data: sl(p.expectedExpSeries), borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
-            ...(chartViewScope !== 'retire' ? [{ label: '0. 在職期間收入', data: sl(p.workIncomeSeries), backgroundColor: '#64748b', stack: 'coverage', order: 1 }] : []),
-            { label: '1. 政府收入 (長生津 / 生果金)', data: sl(p.govSeries), backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
-            { label: '2. 家人支援 (子女家用)', data: sl(p.familySeries), backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
-            { label: '2B. 安老按揭 (逆按揭)', data: sl(p.rmSeries), backgroundColor: '#6366f1', stack: 'coverage', order: 1 },
-            { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: sl(p.otherSeries), backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
-            { label: '4. 動用積蓄 (存款 / 投資 / MPF)', data: sl(p.savingsDrawnSeries), backgroundColor: '#10b981', stack: 'coverage', order: 1 }
-          ]
-        },
+        data: { labels, datasets: covDatasets },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: {
+            legend: { display: false },
             lifeMarkers: markers,
             tooltip: {
               callbacks: {
@@ -1240,22 +1264,34 @@
         }
       });
 
+      const netDatasets = [
+        { label: '長生津上限 (65歲起)', data: sl(p.oalaLimitSeries), borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false, isDashed: true },
+        { label: '銀行存款', data: sl(p.endCashSeries), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
+        { label: '個人投資', data: sl(p.endInvestSeries), borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
+        { label: 'MPF 結餘', data: sl(p.endMpfSeries), borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) }
+      ];
+
+      const netLegendEl = document.getElementById('netBalanceCustomLegend');
+      if (netLegendEl) {
+        netLegendEl.innerHTML = netDatasets.map(ds => {
+          const swatch = ds.isDashed
+            ? `<span class="inline-block w-3.5 border-t-2 border-dashed" style="border-color:${ds.borderColor}"></span>`
+            : `<span class="inline-block w-2.5 h-2.5 rounded-xs" style="background:${ds.borderColor}"></span>`;
+          return `<span class="inline-flex items-center gap-1.5">${swatch}<span>${ds.label}</span></span>`;
+        }).join('');
+      }
+
       const ctx2 = document.getElementById('netBalanceChart').getContext('2d');
       if (balanceChartInstance) balanceChartInstance.destroy();
       balanceChartInstance = new Chart(ctx2, {
         type: 'line',
-        data: {
-          labels,
-          datasets: [
-            { label: '長生津資產上限參考線 (65歲起)', data: sl(p.oalaLimitSeries), borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false },
-            { label: '銀行存款淨餘', data: sl(p.endCashSeries), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
-            { label: '個人投資淨餘', data: sl(p.endInvestSeries), borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
-            { label: 'MPF 結餘 (65歲前鎖定)', data: sl(p.endMpfSeries), borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) }
-          ]
-        },
+        data: { labels, datasets: netDatasets },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-          plugins: { lifeMarkers: markers },
+          plugins: {
+            legend: { display: false },
+            lifeMarkers: markers
+          },
           scales: {
             x: { ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 20 } },
             y: { stacked: netChartStacked, title: { display: true, text: '年末剩餘資產淨值 (HK$)' }, ticks: { callback: v => '$' + (v / 10000).toFixed(0) + '萬' } }
@@ -1307,11 +1343,13 @@
 
         if (!forceReset && savedOverride) {
           applyValuesToForm(savedOverride);
+          togglePropertyFields();
           badge.textContent = "📂 已載入你上次儲存的獨立模擬版本（按「重設為中央資料」可導入最新家庭 Profile）";
           updateLiveSummary();
           runSimulation(false);
         } else if (baseline && (!hasUserEdited || forceReset)) {
           applyValuesToForm(baseline);
+          togglePropertyFields();
           hasUserEdited = false;
           badge.textContent = `✅ ${baseline._sourceInfo || '已同步家庭總收支 Profile'}`;
           updateLiveSummary();
@@ -1348,6 +1386,7 @@
       link.click();
     };
 
+    togglePropertyFields();
     updateLiveSummary();
   </script>
 </body>
