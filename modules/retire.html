@@ -512,7 +512,10 @@
           ctx.setLineDash([]);
           ctx.fillStyle = m.color || '#dc2626';
           ctx.font = 'bold 10px sans-serif';
-          ctx.textAlign = 'center';
+          const { left, right } = chart.chartArea;
+          if (xPos < left + 60) ctx.textAlign = 'left';
+          else if (xPos > right - 60) ctx.textAlign = 'right';
+          else ctx.textAlign = 'center';
           const labelY = top + 12 + (idx * 14);
           ctx.fillText(m.label, xPos, labelY);
         });
@@ -539,9 +542,9 @@
         const selfLe = selfAge > 0 ? getConditionalLifeExpectancyAge(selfGen, selfAge) : '--';
         if (spouseAge > 0) {
           const spLe = getConditionalLifeExpectancyAge(spouseGen, spouseAge);
-          oalaHint.textContent = `已填配偶：長生津按「夫婦合併上限 ~$61.6萬」及兩人各自年齡計算（本人餘命約 ${selfLe}歲｜配偶約 ${spLe}歲）`;
+          oalaHint.textContent = `已填配偶：長生津按「夫婦合併上限 ~$61.6萬」及兩人各自年齡計算（按現時年齡調整之平均壽命：本人約 ${selfLe}歲｜配偶約 ${spLe}歲）`;
         } else {
-          oalaHint.textContent = `未填配偶年齡：長生津按「單身人士上限 ~$40.6萬」計算（本人餘命約 ${selfLe}歲）`;
+          oalaHint.textContent = `未填配偶年齡：長生津按「單身人士上限 ~$40.6萬」計算（按現時年齡調整之平均壽命：本人約 ${selfLe}歲）`;
         }
       }
 
@@ -592,7 +595,9 @@
         const govBadge = r.govType === 'OALA'
           ? `<span class="ml-1 text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">長生津</span>`
           : (r.govType === 'OAA' ? `<span class="ml-1 text-[10px] bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded">生果金</span>` : '');
-        const lockBadge = r.isMpfLocked ? `<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1 rounded">MPF未解鎖</span>` : '';
+        const lockBadge = r.isPreRetire
+          ? `<span class="ml-1 text-[10px] bg-slate-100 text-slate-600 px-1 rounded">在職期</span>`
+          : (r.isMpfLocked ? `<span class="ml-1 text-[10px] bg-amber-100 text-amber-800 px-1 rounded">MPF未解鎖</span>` : '');
         const statusHtml = r.shortfall > 0
           ? `<span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-600 text-white font-bold">${r.isFirstShortfall ? '🚨 首次缺口 ' : '缺口 '}-${fmt(r.shortfall)}</span>`
           : `<span class="text-emerald-600 font-semibold">✓ 足以應付</span>`;
@@ -669,7 +674,7 @@
       const baseOalaAssetLimit = isCouple ? 616000 : 406000;
       const baseOalaIncomeLimit = isCouple ? 16440 : 10770;
 
-      const chartLabels = [], govSeries = [], familySeries = [], otherSeries = [], savingsDrawnSeries = [], expectedExpSeries = [];
+      const chartLabels = [], workIncomeSeries = [], govSeries = [], familySeries = [], otherSeries = [], savingsDrawnSeries = [], expectedExpSeries = [];
       const endCashSeries = [], endInvestSeries = [], endMpfSeries = [], oalaLimitSeries = [];
 
       simulationRows = [];
@@ -688,12 +693,42 @@
 
         if (age < retireAge) {
           const workingExpAnnual = (nonMortgageWorkingExp * 12) + activeMortgageAnnual;
-          const annualSave = (monthlyIncome * 12) - workingExpAnnual + (extraSave * 12);
+          const workIncomeAnnual = monthlyIncome * 12;
+          const annualSave = workIncomeAnnual - workingExpAnnual + (extraSave * 12);
           const mandMpf = Math.min(monthlyIncome * 0.05, 1500) * 2 * 12;
           mpf = mpf * (1 + mpfReturn) + mandMpf;
           invest = invest * (1 + investReturn) + Math.max(0, annualSave * invRatio);
           cash = cash * (1 + bankReturn) + Math.max(0, annualSave * cashRatio);
           if (annualSave < 0) cash += annualSave;
+
+          const endCashVal = Math.max(0, Math.round(cash));
+          const endInvestVal = Math.max(0, Math.round(invest));
+          const endMpfVal = Math.max(0, Math.round(mpf));
+          const endTotalNet = endCashVal + endInvestVal + endMpfVal;
+
+          simulationRows.push({
+            year: yearNum, age, isPreRetire: true,
+            govAnnual: 0, govType: 'NONE',
+            familyAnnual: 0, otherAnnual: Math.round(workIncomeAnnual),
+            savingsDrawnAnnual: 0, expectedExpAnnual: Math.round(workingExpAnnual),
+            endCash: endCashVal, endInvest: endInvestVal, endMpf: endMpfVal, endTotalNet,
+            shortfall: 0, isFirstShortfall: false,
+            isMpfLocked: (age < 65 && endMpfVal > 0)
+          });
+
+          chartLabels.push(`${yearNum} (${age}歲)`);
+          workIncomeSeries.push(Math.round(workIncomeAnnual));
+          govSeries.push(0);
+          familySeries.push(0);
+          otherSeries.push(0);
+          savingsDrawnSeries.push(0);
+          expectedExpSeries.push(Math.round(workingExpAnnual));
+
+          endCashSeries.push(endCashVal);
+          endInvestSeries.push(endInvestVal);
+          endMpfSeries.push(endMpfVal);
+          oalaLimitSeries.push(age >= 65 ? Math.round(baseOalaAssetLimit * infFactor) : null);
+
           monthlyIncome *= (age < 58) ? (1 + salaryGrowth) : (1 + inflation);
           nonMortgageWorkingExp *= (1 + inflation);
         } else {
@@ -796,6 +831,7 @@
           simulationRows.push(rowObj);
 
           chartLabels.push(`${yearNum} (${age}歲)`);
+          workIncomeSeries.push(0);
           govSeries.push(rowObj.govAnnual);
           familySeries.push(rowObj.familyAnnual);
           otherSeries.push(rowObj.otherAnnual);
@@ -876,25 +912,25 @@
       else if (oalaFirstAge !== null) oalaBadge.textContent = `積蓄消耗後，於 ${oalaFirstAge} 歲自動觸發「長生津」`;
       else oalaBadge.textContent = '資產高於長生津上限（70歲起自動領生果金）';
 
-      // 計算本人與配偶對應現時年齡的條件平均餘命垂直參考線位置
+      // 計算本人與配偶對應現時年齡的條件平均壽命垂直參考線位置（chartLabels 以現時年齡為 index 0）
       const lifeMarkers = [];
       const selfExpAge = getConditionalLifeExpectancyAge(selfGender, currentAge);
-      const selfYears = Math.round(selfExpAge - currentAge);
-      if (selfYears >= 0 && selfYears < chartLabels.length) {
+      const selfIdx = Math.round(selfExpAge - currentAge);
+      if (selfIdx >= 0 && selfIdx < chartLabels.length) {
         lifeMarkers.push({
-          index: selfYears,
+          index: selfIdx,
           color: '#7c3aed',
-          label: `📍 本人餘命 ${selfExpAge}歲 (${CURRENT_YEAR + selfYears})`
+          label: `📍 本人平均壽命 ${selfExpAge}歲 (${CURRENT_YEAR + selfIdx})`
         });
       }
       if (isCouple) {
         const spExpAge = getConditionalLifeExpectancyAge(spouseGender, spouseAge);
-        const spYears = Math.round(spExpAge - spouseAge);
-        if (spYears >= 0 && spYears < chartLabels.length) {
+        const spIdx = Math.round(spExpAge - spouseAge);
+        if (spIdx >= 0 && spIdx < chartLabels.length) {
           lifeMarkers.push({
-            index: spYears,
+            index: spIdx,
             color: '#db2777',
-            label: `📍 配偶餘命 ${spExpAge}歲 (${CURRENT_YEAR + spYears})`
+            label: `📍 配偶平均壽命 ${spExpAge}歲 (${CURRENT_YEAR + spIdx})`
           });
         }
       }
@@ -907,6 +943,7 @@
           labels: chartLabels,
           datasets: [
             { type: 'line', label: '預期總開支線 (通脹調整後)', data: expectedExpSeries, borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
+            { label: '0. 在職期間收入', data: workIncomeSeries, backgroundColor: '#64748b', stack: 'coverage', order: 1 },
             { label: '1. 政府收入 (長生津 / 生果金)', data: govSeries, backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
             { label: '2. 家人支援 (子女家用)', data: familySeries, backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
             { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: otherSeries, backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
