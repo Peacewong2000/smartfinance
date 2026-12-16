@@ -1129,6 +1129,8 @@
           initialRouted = true;
           if (isProfileSetupNeeded()) {
             window.switchHubApp('profile');
+          } else if (pendingPaymentImport) {
+            window.switchHubApp('budget');
           } else {
             window.switchHubApp('home');
           }
@@ -1518,6 +1520,21 @@
       broadcastToReportModule();
     }
 
+    let pendingPaymentImport = (() => {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const importText = sp.get('importText') || '';
+        const amount = sp.get('amount') || '';
+        const item = sp.get('item') || '';
+        const kind = sp.get('kind') || '';
+        const date = sp.get('date') || '';
+        if (importText.trim() || amount.trim()) {
+          return { importText: importText.trim(), amount: amount.trim(), item: item.trim(), kind: kind.trim(), date: date.trim() };
+        }
+      } catch (_) {}
+      return null;
+    })();
+
     function broadcastToBudgetModule() {
       const frame = document.getElementById('frame-budget');
       if (frame && frame.contentWindow && familyData && userProfile) {
@@ -1545,6 +1562,17 @@
           type: 'SYNC_BUDGET_DATA',
           payload: { currentUid: currentUser.uid, userProfile, familyData: syncedFamilyData, expenses: allExpenses }
         }, '*');
+        if (pendingPaymentImport) {
+          frame.contentWindow.postMessage({
+            type: 'PREFILL_PAYMENT_IMPORT',
+            payload: pendingPaymentImport
+          }, '*');
+          pendingPaymentImport = null;
+          try {
+            const cleanUrl = window.location.pathname + window.location.hash;
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (_) {}
+        }
       }
     }
 

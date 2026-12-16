@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -111,6 +112,81 @@
           儲存並同步這筆開支
         </button>
       </form>
+
+      <!-- 📥 網上支付快速導入（方案 4 推送捷徑 ＋ 截圖辨識） -->
+      <div id="paymentImportCard" class="mt-5 pt-5 border-t border-slate-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-sm font-black text-slate-800">📥 網上支付快速導入（八達通 / PayMe / 微信支付）</h4>
+            <p class="text-[11px] text-slate-500">有推送時可用手機捷徑或貼上通知；無推送（如實體八達通）可直接上傳截圖批量辨識支出或收入</p>
+          </div>
+          <button type="button" id="btnToggleImportPanel" onclick="togglePaymentImportPanel()" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-black transition">
+            ➕ 展開導入工具
+          </button>
+        </div>
+
+        <div id="paymentImportBody" class="hidden space-y-4 p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+          <!-- 切換：推送文字 / 截圖上傳 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 gap-1">
+              <button type="button" id="impTab-push" onclick="switchImportTab('push')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-white text-slate-900 shadow-xs transition">📲 推送文字 / 捷徑</button>
+              <button type="button" id="impTab-ocr" onclick="switchImportTab('ocr')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">📷 截圖辨識（八達通等）</button>
+            </div>
+            <span id="impEngineBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200">就緒</span>
+          </div>
+
+          <!-- 分頁 1：推送文字 / 捷徑 -->
+          <div id="impPanel-push" class="space-y-3">
+            <textarea id="impRawText" rows="3" placeholder="貼上 PayMe、八達通銀包、微信支付或銀行 FPS 的推送通知／SMS／電郵文字（支援一次貼上多筆）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs leading-relaxed focus:outline-none focus:border-teal-600"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="btnParseRawText" onclick="parsePaymentImportText()" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black shadow-xs transition">
+                ✨ 解析通知文字
+              </button>
+              <button type="button" onclick="document.getElementById('shortcutGuideBox').classList.toggle('hidden')" class="text-[11px] font-bold text-teal-700 hover:underline">
+                📱 如何設定手機推送／捷徑自動帶入？
+              </button>
+            </div>
+
+            <div id="shortcutGuideBox" class="hidden p-3.5 rounded-xl bg-white border border-teal-100 text-[11px] text-slate-600 space-y-2">
+              <p class="font-black text-slate-800">手機自動化快速帶入設定（方案 4）：</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Android（MacroDroid / Tasker）</strong>：觸發條件選「收到通知（PayMe / Octopus / 微信 / SMS）」→ 動作選「開啟網頁」，網址填入下方模板並把 <code>{notification}</code> 換成通知內容變數。</li>
+                <li><strong>iPhone（iOS 捷徑 Shortcuts）</strong>：iOS 不允許讀取第三方 App 通知，建議設「截圖／分享選單」或「收到銀行/PayMe 電郵」觸發 →「從影像擷取文字／取得電郵內容」→「URL 編碼」→「打開 URL」。</li>
+              </ul>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <code id="shortcutUrlTemplate" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-mono text-[10px] break-all"></code>
+                <button type="button" onclick="copyShortcutTemplate()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[10px] font-bold shrink-0">📋 複製模板</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分頁 2：截圖 OCR 辨識 -->
+          <div id="impPanel-ocr" class="hidden space-y-3">
+            <label class="flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-teal-300 bg-white hover:bg-teal-50/40 cursor-pointer transition text-center">
+              <span class="text-2xl mb-1">📷</span>
+              <span class="text-xs font-black text-slate-700">點擊選擇或拖放支付截圖（支援多張或長截圖）</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">適用：實體八達通 App 紀錄頁、Apple Wallet、PayMe 動態、微信支付帳單</span>
+              <input type="file" id="impImageInput" accept="image/*" multiple onchange="handleImportScreenshots(this.files)" class="hidden" />
+            </label>
+            <p id="impOcrStatus" class="hidden text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-2"></p>
+          </div>
+
+          <!-- 預覽與確認表格 -->
+          <div id="impPreviewBox" class="hidden space-y-3 pt-2 border-t border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-black text-slate-800">🔎 請核對解析結果（可修改類型：支出／額外收入／內部轉帳）</p>
+              <button type="button" onclick="clearImportPreview()" class="text-[11px] font-bold text-slate-400 hover:text-rose-600">清除清單</button>
+            </div>
+            <div id="impPreviewList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="impSummaryHint" class="text-[11px] font-bold text-slate-500"></span>
+              <button type="button" onclick="confirmBatchPaymentImport()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
+                ✅ 確認導入已勾選項目至雲端
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 子分頁 2：一日一結（只顯示當日數據） -->
@@ -361,7 +437,14 @@
     // ==================== 接收主殼傳送的中央資料庫即時數據 ====================
     window.addEventListener('message', (event) => {
       const msg = event.data;
-      if (!msg || msg.type !== 'SYNC_BUDGET_DATA' || !msg.payload) return;
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'PREFILL_PAYMENT_IMPORT' && msg.payload) {
+        handlePrefillPaymentImport(msg.payload);
+        return;
+      }
+
+      if (msg.type !== 'SYNC_BUDGET_DATA' || !msg.payload) return;
 
       currentUid = msg.payload.currentUid;
       userProfile = msg.payload.userProfile;
@@ -471,11 +554,16 @@
 
       const memberIncome = Number(familyData.memberMonthlyIncome ?? (familyData.members || []).filter(m => m.id !== 'family_shared').reduce((s, m) => s + Number(m.monthlyIncome || 0), 0));
       const govAllowance = Number(familyData.monthlyGovAllowance || 0);
-      const totalIncome = memberIncome + govAllowance;
+      const monthExtraIncome = allExpenses
+        .filter(e => e.type === 'income' && (e.date || '').startsWith(monthStr))
+        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalIncome = memberIncome + govAllowance + monthExtraIncome;
       const net = totalIncome - familyTotalWithFixed;
 
       document.getElementById('statIncomeAmount').textContent = `$${totalIncome.toLocaleString()}`;
-      document.getElementById('statIncomeSub').textContent = `成員月入 $${memberIncome.toLocaleString()} · 政府津貼 $${govAllowance.toLocaleString()}`;
+      document.getElementById('statIncomeSub').textContent = monthExtraIncome > 0
+        ? `成員 $${memberIncome.toLocaleString()} · 津貼 $${govAllowance.toLocaleString()} · 額外收入 $${monthExtraIncome.toLocaleString()}`
+        : `成員月入 $${memberIncome.toLocaleString()} · 政府津貼 $${govAllowance.toLocaleString()}`;
 
       if (viewScope === 'family') {
         document.getElementById('statTotalLabel').textContent = '本月家庭總開支';
@@ -877,6 +965,309 @@
       document.getElementById('scopeControlBar').classList.toggle('hidden', sub === 'add');
       document.getElementById('monthFilterBox').classList.toggle('hidden', sub !== 'monthly');
       if (sub === 'monthly') renderAllBudgetViews();
+    };
+
+    // ==================== 網上支付快速導入（推送捷徑 + 截圖 OCR + AI 解析） ====================
+    let importPreviewItems = [];
+    let importPanelOpen = false;
+
+    (function initShortcutTemplateUrl() {
+      const el = document.getElementById('shortcutUrlTemplate');
+      if (!el) return;
+      try {
+        const base = window.parent && window.parent !== window
+          ? window.parent.location.origin
+          : window.location.origin;
+        el.textContent = `${base}/?importText={通知或截圖文字}`;
+      } catch (_) {
+        el.textContent = `https://你的網站網址/?importText={通知或截圖文字}`;
+      }
+    })();
+
+    window.copyShortcutTemplate = function() {
+      const txt = document.getElementById('shortcutUrlTemplate')?.textContent || '';
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).then(() => alert('✅ 已複製捷徑網址模板！'));
+    };
+
+    window.togglePaymentImportPanel = function(forceOpen) {
+      importPanelOpen = typeof forceOpen === 'boolean' ? forceOpen : !importPanelOpen;
+      document.getElementById('paymentImportBody').classList.toggle('hidden', !importPanelOpen);
+      const btn = document.getElementById('btnToggleImportPanel');
+      btn.textContent = importPanelOpen ? '✖️ 收合導入工具' : '➕ 展開導入工具';
+    };
+
+    window.switchImportTab = function(tab) {
+      ['push', 'ocr'].forEach(t => {
+        document.getElementById(`impPanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`impTab-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-black bg-white text-slate-900 shadow-xs transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+        }
+      });
+    };
+
+    function handlePrefillPaymentImport(payload) {
+      window.switchBudgetSubTab('add');
+      window.togglePaymentImportPanel(true);
+      window.switchImportTab('push');
+
+      if (payload.importText) {
+        document.getElementById('impRawText').value = payload.importText;
+        window.parsePaymentImportText();
+      } else if (Number(payload.amount) > 0) {
+        importPreviewItems = [{
+          checked: true,
+          date: payload.date || todayISO,
+          itemName: payload.item || '網上支付',
+          amount: Number(payload.amount),
+          kind: payload.kind === 'income' ? 'income' : 'expense',
+          categoryId: inferCategoryFromName(payload.item || '')
+        }];
+        renderImportPreview();
+      }
+    }
+
+    function inferCategoryFromName(name) {
+      const s = (name || '').toLowerCase();
+      if (/港鐵|mtr|九巴|城巴|小巴|的士|巴士|交通|tunnel|隧道|八達通/.test(s)) return 'transport';
+      if (/餐廳|茶餐廳|咖啡|starbucks|麥當勞|大家樂|美心|百佳|惠康|街市|外賣|foodpanda|deliveroo|keeta|買餸|食/.test(s)) return 'food';
+      if (/中電|港燈|煤氣|水費|寬頻|電話|管理費/.test(s)) return 'housing';
+      if (/租/.test(s)) return 'rent';
+      if (/學校|補習|書|玩具/.test(s)) return 'kids';
+      if (/診所|醫院|藥|萬寧|屈臣氏/.test(s)) return 'medical';
+      if (/戲院|netflix|spotify|遊戲|旅行/.test(s)) return 'entertainment';
+      if (/hktvmall|淘寶|網購|百貨|購物/.test(s)) return 'shopping';
+      return 'other';
+    }
+
+    function runLocalImportParser(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const items = [];
+      const curYear = new Date().getFullYear();
+
+      for (const line of lines) {
+        if (/餘額|balance|合計|總計/i.test(line) && !/付款|消費|收到|轉入|轉出|paid|received/i.test(line)) continue;
+        const amtMatch = line.match(/(?:HK\$|\$|RMB|¥)?\s*(-?\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/);
+        if (!amtMatch) continue;
+        const rawNum = Number(amtMatch[1].replace(/,/g, ''));
+        const amt = Math.abs(rawNum);
+        if (!(amt > 0 && amt < 500000)) continue;
+
+        let dateStr = todayISO;
+        const isoMatch = line.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
+        const mdMatch = line.match(/(\d{1,2})[月/-](\d{1,2})[日]?/);
+        if (isoMatch) {
+          dateStr = `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+        } else if (mdMatch) {
+          dateStr = `${curYear}-${mdMatch[1].padStart(2, '0')}-${mdMatch[2].padStart(2, '0')}`;
+        }
+
+        const isIncome = /收到|入數|轉入|退款|退稅|津貼|回贈|received|refund|\+\s*(?:HK\$|\$)/i.test(line);
+        const cleanName = line
+          .replace(/(?:20\d{2}[-/])?\d{1,2}[月/-]\d{1,2}[日]?/g, '')
+          .replace(/(?:HK\$|\$|RMB|¥)?\s*-?\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 20) || (isIncome ? '網上收款' : '網上支付消費');
+
+        items.push({
+          date: dateStr,
+          itemName: cleanName,
+          amount: amt,
+          kind: isIncome ? 'income' : 'expense',
+          categoryId: isIncome ? 'other' : inferCategoryFromName(cleanName)
+        });
+      }
+      return items;
+    }
+
+    async function parseTextToImportPreview(rawText, sourceHint = 'auto') {
+      const badge = document.getElementById('impEngineBadge');
+      const btn = document.getElementById('btnParseRawText');
+      if (btn) { btn.disabled = true; btn.textContent = '解析中...'; }
+
+      let parsedItems = [];
+      try {
+        const res = await fetch('/api/import-parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: rawText, sourceHint, defaultDate: todayISO })
+        });
+        const data = await res.json();
+        if (res.ok && data && Array.isArray(data.items) && data.items.length > 0) {
+          parsedItems = data.items;
+          badge.textContent = `🤖 DeepSeek 解析 ${parsedItems.length} 筆`;
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        }
+      } catch (err) {
+        console.warn('import-parse API 無法連線，使用本地解析:', err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ 解析通知文字'; }
+      }
+
+      if (parsedItems.length === 0) {
+        parsedItems = runLocalImportParser(rawText);
+        badge.textContent = `⚡ 本地解析 ${parsedItems.length} 筆`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+
+      if (parsedItems.length === 0) {
+        alert('未能從文字中識別出有效金額交易，請確認文字內包含金額數字（如 $45 或 HK$120）。');
+        return;
+      }
+
+      importPreviewItems = parsedItems.map(it => ({
+        checked: it.kind !== 'transfer',
+        date: it.date || todayISO,
+        itemName: it.itemName || '網上支付',
+        amount: Number(it.amount) || 0,
+        kind: ['expense', 'income', 'transfer'].includes(it.kind) ? it.kind : 'expense',
+        categoryId: CATEGORIES[it.categoryId] ? it.categoryId : inferCategoryFromName(it.itemName),
+        memberId: 'family_shared'
+      }));
+      renderImportPreview();
+    }
+
+    window.parsePaymentImportText = async function() {
+      const rawText = document.getElementById('impRawText').value.trim();
+      if (!rawText) return alert('請先貼上通知或轉帳文字');
+      await parseTextToImportPreview(rawText, 'push_text');
+    };
+
+    window.handleImportScreenshots = async function(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      if (typeof Tesseract === 'undefined') {
+        return alert('OCR 辨識元件仍在載入中，請稍候再試');
+      }
+
+      const statusEl = document.getElementById('impOcrStatus');
+      statusEl.classList.remove('hidden');
+      let combinedText = '';
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          statusEl.textContent = `📷 正在辨識第 ${i + 1}/${files.length} 張截圖（首次使用需下載繁中字庫，請稍候）...`;
+          const res = await Tesseract.recognize(f, 'chi_tra+eng', {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                statusEl.textContent = `📷 辨識第 ${i + 1}/${files.length} 張截圖中... ${Math.round((m.progress || 0) * 100)}%`;
+              }
+            }
+          });
+          combinedText += '\n' + (res?.data?.text || '');
+        }
+
+        if (!combinedText.trim()) {
+          statusEl.textContent = '⚠️ 未能從截圖讀取到清晰文字，請嘗試更清晰的截圖。';
+          return;
+        }
+        statusEl.textContent = '✅ 截圖文字讀取完成，正在整理交易明細...';
+        document.getElementById('impRawText').value = combinedText.trim();
+        await parseTextToImportPreview(combinedText.trim(), 'screenshot_ocr');
+        statusEl.classList.add('hidden');
+      } catch (err) {
+        console.error('OCR error:', err);
+        statusEl.textContent = `❌ 截圖辨識失敗：${err.message || '未知錯誤'}`;
+      } finally {
+        document.getElementById('impImageInput').value = '';
+      }
+    };
+
+    window.updateImportPreviewField = function(idx, field, val) {
+      if (!importPreviewItems[idx]) return;
+      importPreviewItems[idx][field] = field === 'amount' ? (Number(val) || 0) : val;
+      if (field === 'kind') {
+        importPreviewItems[idx].checked = val !== 'transfer';
+        renderImportPreview();
+        return;
+      }
+      updateImportSummaryHint();
+    };
+
+    window.clearImportPreview = function() {
+      importPreviewItems = [];
+      document.getElementById('impPreviewBox').classList.add('hidden');
+      document.getElementById('impPreviewList').innerHTML = '';
+    };
+
+    function updateImportSummaryHint() {
+      const checked = importPreviewItems.filter(it => it.checked && it.kind !== 'transfer' && it.amount > 0);
+      const expSum = checked.filter(it => it.kind === 'expense').reduce((s, it) => s + it.amount, 0);
+      const incSum = checked.filter(it => it.kind === 'income').reduce((s, it) => s + it.amount, 0);
+      document.getElementById('impSummaryHint').textContent =
+        `已選 ${checked.length} 筆（支出 $${expSum.toLocaleString()} · 額外收入 $${incSum.toLocaleString()}）`;
+    }
+
+    function renderImportPreview() {
+      const box = document.getElementById('impPreviewBox');
+      const list = document.getElementById('impPreviewList');
+      if (!importPreviewItems.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+
+      const members = familyData?.members || [{ id: 'family_shared', emoji: '🏠', name: '全家共用' }];
+      const memOptions = (selId) => members.map(m =>
+        `<option value="${m.id}" ${m.id === selId ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
+      ).join('');
+      const catOptions = (selCat) => Object.entries(CATEGORIES).map(([cid, info]) =>
+        `<option value="${cid}" ${cid === selCat ? 'selected' : ''}>${info.emoji} ${info.name}</option>`
+      ).join('');
+
+      list.innerHTML = importPreviewItems.map((it, idx) => `
+        <div class="p-3 rounded-xl bg-white border ${it.kind === 'transfer' ? 'border-slate-200 opacity-60' : 'border-teal-200'} space-y-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="updateImportPreviewField(${idx}, 'checked', this.checked)" class="w-4 h-4 rounded text-teal-600" />
+            <select onchange="updateImportPreviewField(${idx}, 'kind', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 font-bold bg-slate-50">
+              <option value="expense" ${it.kind === 'expense' ? 'selected' : ''}>💸 日常支出</option>
+              <option value="income" ${it.kind === 'income' ? 'selected' : ''}>💰 家庭額外收入</option>
+              <option value="transfer" ${it.kind === 'transfer' ? 'selected' : ''}>🔁 內部轉帳(略過)</option>
+            </select>
+            <input type="date" value="${it.date}" onchange="updateImportPreviewField(${idx}, 'date', this.value)" class="px-2 py-1 rounded-lg border border-slate-200" />
+            <select onchange="updateImportPreviewField(${idx}, 'memberId', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white">${memOptions(it.memberId)}</select>
+            ${it.kind === 'expense'
+              ? `<select onchange="updateImportPreviewField(${idx}, 'categoryId', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white">${catOptions(it.categoryId)}</select>`
+              : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" value="${it.itemName.replace(/"/g, '&quot;')}" onchange="updateImportPreviewField(${idx}, 'itemName', this.value)" placeholder="項目名稱" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 font-medium" />
+            <div class="flex items-center gap-1">
+              <span class="font-bold text-slate-400">$</span>
+              <input type="number" min="0.1" step="0.1" value="${it.amount}" onchange="updateImportPreviewField(${idx}, 'amount', this.value)" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 font-black text-right" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      updateImportSummaryHint();
+    }
+
+    window.confirmBatchPaymentImport = function() {
+      if (!familyData) return alert('請先登入並同步家庭資料');
+      const toSave = importPreviewItems
+        .filter(it => it.checked && it.kind !== 'transfer' && Number(it.amount) > 0)
+        .map(it => ({
+          type: it.kind === 'income' ? 'income' : 'expense',
+          memberId: it.memberId || 'family_shared',
+          categoryId: it.kind === 'income' ? 'other' : (it.categoryId || 'other'),
+          itemName: it.itemName || (it.kind === 'income' ? '網上收款' : '網上支付'),
+          amount: Number(it.amount),
+          date: it.date || todayISO,
+          isPrivate: false,
+          verified: true
+        }));
+
+      if (!toSave.length) return alert('沒有可導入的已勾選項目');
+      window.parent.postMessage({ type: 'BUDGET_BATCH_ADD', payload: toSave }, '*');
+      alert(`✅ 已成功導入 ${toSave.length} 筆紀錄至雲端帳本！`);
+      document.getElementById('impRawText').value = '';
+      window.clearImportPreview();
     };
   </script>
 </body>
