@@ -211,6 +211,16 @@
                 </select>
               </div>
             </div>
+
+            <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+              <label class="block text-xs font-semibold text-slate-700">退休後資產提領順序</label>
+              <select id="drawdownOrder" class="w-full px-2.5 py-1.5 border border-slate-300 rounded text-sm font-medium bg-white">
+                <option value="low_return_first" selected>先低回報後高回報（存款 → MPF/較低回報 → 高回報投資，推薦）</option>
+                <option value="pro_rata">按資產餘額比例平均提領（最平滑）</option>
+                <option value="mpf_first">65歲後優先動用 MPF（保留私人投資靈活度）</option>
+              </select>
+              <span class="text-[10px] text-slate-400 block">65歲前 MPF 鎖定，只可先動用存款或投資；65歲後依此順序提領</span>
+            </div>
           </div>
         </div>
 
@@ -332,6 +342,37 @@
         </div>
       </div>
 
+      <!-- 累積期複利成果摘要 + 圖表三段視角切換 -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div id="accumSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span class="text-[10px] font-bold text-slate-400 block">現時起點總資產</span>
+            <span id="accStartVal" class="text-sm font-black text-slate-800">$0</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/80">
+            <span class="text-[10px] font-bold text-sky-700 block">累積期新投入儲蓄＋MPF</span>
+            <span id="accContribVal" class="text-sm font-black text-sky-900">$0</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+            <span class="text-[10px] font-bold text-emerald-700 block">累積期複利投資增值</span>
+            <span id="accGrowthVal" class="text-sm font-black text-emerald-800">+$0</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+            <span class="text-[10px] font-bold text-indigo-700 block">剛退休總積蓄</span>
+            <span id="accRetireTotalVal" class="text-sm font-black text-indigo-900">$0</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-600">📊 圖表時間軸縮放：</span>
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1 text-xs font-bold">
+            <button type="button" id="cView-all" onclick="setChartViewScope('all')" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition">🔍 全期總覽 (現時→100歲)</button>
+            <button type="button" id="cView-accum" onclick="setChartViewScope('accum')" class="px-3 py-1.5 rounded-lg text-slate-600 transition">📈 聚焦累積期</button>
+            <button type="button" id="cView-retire" onclick="setChartViewScope('retire')" class="px-3 py-1.5 rounded-lg text-slate-600 transition">🏖️ 聚焦退休期</button>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-2">
           <div>
@@ -357,6 +398,9 @@
               顯示每年扣除生活提領後剩餘的<strong>銀行存款、個人投資及 MPF 淨餘額</strong>（虛線為長生津資產審查上限，資產跌破虛線即自動觸發長生津）。
             </p>
           </div>
+          <button type="button" id="btnToggleNetStack" onclick="toggleNetChartStacked()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 transition">
+            📊 切換為獨立折線（不堆疊）
+          </button>
         </div>
         <div class="h-72 w-full">
           <canvas id="netBalanceChart"></canvas>
@@ -653,6 +697,7 @@
       const bankReturn = (parseFloat(document.getElementById('bankReturnRate').value) || 0) / 100;
       const investReturn = (parseFloat(document.getElementById('investReturnRate').value) || 0) / 100;
       const mpfReturn = parseFloat(document.getElementById('mpfProfile').value) || 0.048;
+      const drawdownOrder = document.getElementById('drawdownOrder')?.value || 'low_return_first';
 
       const baseFamilyMonthly = parseFloat(document.getElementById('familySupport').value) || 0;
       const baseOtherMonthly = parseFloat(document.getElementById('otherIncome').value) || 0;
@@ -680,6 +725,8 @@
       simulationRows = [];
       let firstShortfallRow = null, totalCumulativeShortfall = 0, oalaFirstAge = null, liquidFlexAt65 = 0, netBalanceAtRetire = 0;
       let actualAnnuityMonthly = 0, annuityPurchased = false, totalNonSavingsIncome = 0, totalRetireExpense = 0;
+      const startTotalAssets = Math.max(0, cash) + invest + mpf;
+      let totalAccumContrib = 0;
 
       // 追蹤在職非按揭開支（按揭供款不隨通脹上升，供完即歸 0）
       let nonMortgageWorkingExp = Math.max(0, currentExpense - (mortgageYearsLeft > 0 ? monthlyMortgage : 0));
@@ -696,6 +743,7 @@
           const workIncomeAnnual = monthlyIncome * 12;
           const annualSave = workIncomeAnnual - workingExpAnnual + (extraSave * 12);
           const mandMpf = Math.min(monthlyIncome * 0.05, 1500) * 2 * 12;
+          totalAccumContrib += annualSave + mandMpf;
           mpf = mpf * (1 + mpfReturn) + mandMpf;
           invest = invest * (1 + investReturn) + Math.max(0, annualSave * invRatio);
           cash = cash * (1 + bankReturn) + Math.max(0, annualSave * cashRatio);
@@ -792,20 +840,70 @@
           const neededFromSavings = Math.max(0, expectedExpAnnual - nonSavingsTotal);
           let actualSavingsDrawn = 0;
 
-          if (age < 65) {
-            const fromCash = Math.min(Math.max(0, cash), neededFromSavings);
-            cash -= fromCash;
-            const fromInv = Math.min(invest, neededFromSavings - fromCash);
-            invest -= fromInv;
-            actualSavingsDrawn = fromCash + fromInv;
-          } else {
-            const fromMpf = Math.min(mpf, neededFromSavings);
-            mpf -= fromMpf;
-            const fromCash = Math.min(Math.max(0, cash), neededFromSavings - fromMpf);
-            cash -= fromCash;
-            const fromInv = Math.min(invest, neededFromSavings - fromMpf - fromCash);
-            invest -= fromInv;
-            actualSavingsDrawn = fromMpf + fromCash + fromInv;
+          if (neededFromSavings > 0) {
+            if (age < 65) {
+              const posCash = Math.max(0, cash);
+              const posInv = Math.max(0, invest);
+              if (drawdownOrder === 'pro_rata' && (posCash + posInv) > 0) {
+                const totalAvail = posCash + posInv;
+                const targetDraw = Math.min(totalAvail, neededFromSavings);
+                const dCash = targetDraw * (posCash / totalAvail);
+                const dInv = targetDraw - dCash;
+                cash -= dCash;
+                invest -= dInv;
+                actualSavingsDrawn = targetDraw;
+              } else {
+                const order = bankReturn <= investReturn ? ['cash', 'invest'] : ['invest', 'cash'];
+                let rem = neededFromSavings;
+                order.forEach(k => {
+                  if (rem <= 0) return;
+                  if (k === 'cash') {
+                    const take = Math.min(Math.max(0, cash), rem);
+                    cash -= take; rem -= take; actualSavingsDrawn += take;
+                  } else {
+                    const take = Math.min(Math.max(0, invest), rem);
+                    invest -= take; rem -= take; actualSavingsDrawn += take;
+                  }
+                });
+              }
+            } else {
+              const posCash = Math.max(0, cash);
+              const posInv = Math.max(0, invest);
+              const posMpf = Math.max(0, mpf);
+              const totalAvail = posCash + posInv + posMpf;
+              if (drawdownOrder === 'pro_rata' && totalAvail > 0) {
+                const targetDraw = Math.min(totalAvail, neededFromSavings);
+                const dCash = targetDraw * (posCash / totalAvail);
+                const dInv = targetDraw * (posInv / totalAvail);
+                const dMpf = targetDraw - dCash - dInv;
+                cash -= dCash;
+                invest -= dInv;
+                mpf -= dMpf;
+                actualSavingsDrawn = targetDraw;
+              } else {
+                const order = drawdownOrder === 'mpf_first'
+                  ? ['mpf', 'cash', 'invest']
+                  : [
+                      { k: 'cash', r: bankReturn, p: 0 },
+                      { k: 'mpf', r: mpfReturn, p: 1 },
+                      { k: 'invest', r: investReturn, p: 2 }
+                    ].sort((a, b) => (a.r - b.r) || (a.p - b.p)).map(x => x.k);
+                let rem = neededFromSavings;
+                order.forEach(k => {
+                  if (rem <= 0) return;
+                  if (k === 'cash') {
+                    const take = Math.min(Math.max(0, cash), rem);
+                    cash -= take; rem -= take; actualSavingsDrawn += take;
+                  } else if (k === 'mpf') {
+                    const take = Math.min(Math.max(0, mpf), rem);
+                    mpf -= take; rem -= take; actualSavingsDrawn += take;
+                  } else {
+                    const take = Math.min(Math.max(0, invest), rem);
+                    invest -= take; rem -= take; actualSavingsDrawn += take;
+                  }
+                });
+              }
+            }
           }
 
           const totalCovered = nonSavingsTotal + actualSavingsDrawn;
@@ -935,29 +1033,126 @@
         }
       }
 
+      // 更新累積期複利成果摘要
+      const accumGrowth = Math.round(netBalanceAtRetire - startTotalAssets - totalAccumContrib);
+      const elAccStart = document.getElementById('accStartVal');
+      const elAccContrib = document.getElementById('accContribVal');
+      const elAccGrowth = document.getElementById('accGrowthVal');
+      const elAccRetire = document.getElementById('accRetireTotalVal');
+      if (elAccStart) elAccStart.textContent = fmt(startTotalAssets);
+      if (elAccContrib) elAccContrib.textContent = `${totalAccumContrib >= 0 ? '' : '-'}${fmt(Math.abs(totalAccumContrib))}`;
+      if (elAccGrowth) {
+        elAccGrowth.textContent = `${accumGrowth >= 0 ? '+' : '-'}${fmt(Math.abs(accumGrowth))}`;
+        elAccGrowth.className = `text-sm font-black ${accumGrowth >= 0 ? 'text-emerald-800' : 'text-rose-700'}`;
+      }
+      if (elAccRetire) elAccRetire.textContent = fmt(netBalanceAtRetire);
+
+      lastChartDatasetPayload = {
+        chartLabels, workIncomeSeries, govSeries, familySeries, otherSeries,
+        savingsDrawnSeries, expectedExpSeries, endCashSeries, endInvestSeries,
+        endMpfSeries, oalaLimitSeries, lifeMarkers,
+        retireIdx: Math.max(0, retireAge - currentAge),
+        retireAge
+      };
+      renderRetireCharts();
+
+      renderCashflowTable();
+      // 計算 SSF 總分（滿分 9 分）並自動同步至主畫面儀錶版
+      const ptsSuff = (!firstShortfallRow || firstShortfallRow.age >= 92) ? 3 : (firstShortfallRow.age >= 85 ? 2 : 1);
+      const ptsSafe = safeRatio >= 50 ? 3 : (safeRatio >= 25 ? 2 : 1);
+      const ptsFlex = liquidFlexAt65 >= annualExpAt65 * 3 ? 3 : (liquidFlexAt65 >= annualExpAt65 ? 2 : 1);
+      window.parent.postMessage({
+        type: 'SYNC_RETIRE_SUMMARY',
+        payload: {
+          totalScore: ptsSuff + ptsSafe + ptsFlex,
+          shortfallAge: firstShortfallRow ? firstShortfallRow.age : null,
+          updatedAt: new Date().toISOString().split('T')[0]
+        }
+      }, '*');
+      if (autoScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let chartViewScope = 'all'; // 'all' | 'accum' | 'retire'
+    let netChartStacked = true;
+    let lastChartDatasetPayload = null;
+
+    window.setChartViewScope = function(scope) {
+      chartViewScope = scope;
+      ['all', 'accum', 'retire'].forEach(s => {
+        const btn = document.getElementById(`cView-${s}`);
+        if (!btn) return;
+        btn.className = s === scope
+          ? 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 transition';
+      });
+      renderRetireCharts();
+    };
+
+    window.toggleNetChartStacked = function() {
+      netChartStacked = !netChartStacked;
+      const btn = document.getElementById('btnToggleNetStack');
+      if (btn) {
+        btn.textContent = netChartStacked
+          ? '📊 切換為獨立折線（不堆疊）'
+          : '📊 切換為堆疊總額面積圖';
+      }
+      renderRetireCharts();
+    };
+
+    function renderRetireCharts() {
+      if (!lastChartDatasetPayload) return;
+      const p = lastChartDatasetPayload;
+      const len = p.chartLabels.length;
+      let startIdx = 0;
+      let endIdx = len;
+      if (chartViewScope === 'accum' && p.retireIdx > 0) {
+        startIdx = 0;
+        endIdx = Math.min(len, p.retireIdx + 1);
+      } else if (chartViewScope === 'retire' && p.retireIdx < len) {
+        startIdx = p.retireIdx;
+        endIdx = len;
+      }
+
+      const sl = arr => arr.slice(startIdx, endIdx);
+      const labels = sl(p.chartLabels);
+      const markers = [];
+      if (chartViewScope === 'all' && p.retireIdx > 0 && p.retireIdx < len) {
+        markers.push({
+          index: p.retireIdx,
+          color: '#0f766e',
+          label: `🎯 退休 (${p.retireAge}歲)`
+        });
+      }
+      (p.lifeMarkers || []).forEach(m => {
+        const adj = m.index - startIdx;
+        if (adj >= 0 && adj < labels.length) {
+          markers.push({ ...m, index: adj });
+        }
+      });
+
       const ctx1 = document.getElementById('coverageStackedChart').getContext('2d');
       if (coverageChartInstance) coverageChartInstance.destroy();
       coverageChartInstance = new Chart(ctx1, {
         type: 'bar',
         data: {
-          labels: chartLabels,
+          labels,
           datasets: [
-            { type: 'line', label: '預期總開支線 (通脹調整後)', data: expectedExpSeries, borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
-            { label: '0. 在職期間收入', data: workIncomeSeries, backgroundColor: '#64748b', stack: 'coverage', order: 1 },
-            { label: '1. 政府收入 (長生津 / 生果金)', data: govSeries, backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
-            { label: '2. 家人支援 (子女家用)', data: familySeries, backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
-            { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: otherSeries, backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
-            { label: '4. 動用積蓄 (存款 / 投資 / MPF)', data: savingsDrawnSeries, backgroundColor: '#10b981', stack: 'coverage', order: 1 }
+            { type: 'line', label: '預期總開支線 (通脹調整後)', data: sl(p.expectedExpSeries), borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 3, pointRadius: 1.5, fill: false, order: 0 },
+            ...(chartViewScope !== 'retire' ? [{ label: '0. 在職期間收入', data: sl(p.workIncomeSeries), backgroundColor: '#64748b', stack: 'coverage', order: 1 }] : []),
+            { label: '1. 政府收入 (長生津 / 生果金)', data: sl(p.govSeries), backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
+            { label: '2. 家人支援 (子女家用)', data: sl(p.familySeries), backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
+            { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: sl(p.otherSeries), backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
+            { label: '4. 動用積蓄 (存款 / 投資 / MPF)', data: sl(p.savingsDrawnSeries), backgroundColor: '#10b981', stack: 'coverage', order: 1 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: {
-            lifeMarkers,
+            lifeMarkers: markers,
             tooltip: {
               callbacks: {
                 afterBody: function(context) {
-                  const row = simulationRows[context[0].dataIndex];
+                  const row = simulationRows[startIdx + context[0].dataIndex];
                   if (!row) return '';
                   return `\n💰 年末積蓄淨餘：${fmt(row.endTotalNet)}` + (row.shortfall > 0 ? `\n🚨 當年財務缺口：-${fmt(row.shortfall)}` : `\n✅ 當年開支已全數覆蓋`);
                 }
@@ -976,38 +1171,23 @@
       balanceChartInstance = new Chart(ctx2, {
         type: 'line',
         data: {
-          labels: chartLabels,
+          labels,
           datasets: [
-            { label: '長生津資產上限參考線 (65歲起)', data: oalaLimitSeries, borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false },
-            { label: '銀行存款淨餘', data: endCashSeries, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' },
-            { label: '個人投資淨餘', data: endInvestSeries, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' },
-            { label: 'MPF 結餘 (65歲前鎖定)', data: endMpfSeries, borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.25)', borderWidth: 1.5, pointRadius: 0, fill: true, stack: 'netAssets' }
+            { label: '長生津資產上限參考線 (65歲起)', data: sl(p.oalaLimitSeries), borderColor: '#4f46e5', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false },
+            { label: '銀行存款淨餘', data: sl(p.endCashSeries), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
+            { label: '個人投資淨餘', data: sl(p.endInvestSeries), borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) },
+            { label: 'MPF 結餘 (65歲前鎖定)', data: sl(p.endMpfSeries), borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.25)', borderWidth: 2, pointRadius: 0, fill: netChartStacked, ...(netChartStacked ? { stack: 'netAssets' } : {}) }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-          plugins: { lifeMarkers },
+          plugins: { lifeMarkers: markers },
           scales: {
             x: { ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 20 } },
-            y: { stacked: true, title: { display: true, text: '年末剩餘資產淨值 (HK$)' }, ticks: { callback: v => '$' + (v / 10000).toFixed(0) + '萬' } }
+            y: { stacked: netChartStacked, title: { display: true, text: '年末剩餘資產淨值 (HK$)' }, ticks: { callback: v => '$' + (v / 10000).toFixed(0) + '萬' } }
           }
         }
       });
-
-      renderCashflowTable();
-      // 計算 SSF 總分（滿分 9 分）並自動同步至主畫面儀錶版
-      const ptsSuff = (!firstShortfallRow || firstShortfallRow.age >= 92) ? 3 : (firstShortfallRow.age >= 85 ? 2 : 1);
-      const ptsSafe = safeRatio >= 50 ? 3 : (safeRatio >= 25 ? 2 : 1);
-      const ptsFlex = liquidFlexAt65 >= annualExpAt65 * 3 ? 3 : (liquidFlexAt65 >= annualExpAt65 ? 2 : 1);
-      window.parent.postMessage({
-        type: 'SYNC_RETIRE_SUMMARY',
-        payload: {
-          totalScore: ptsSuff + ptsSafe + ptsFlex,
-          shortfallAge: firstShortfallRow ? firstShortfallRow.age : null,
-          updatedAt: new Date().toISOString().split('T')[0]
-        }
-      }, '*');
-      if (autoScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function backToRetireInputs() {
@@ -1070,7 +1250,7 @@
           'hasProperty', 'propertyValue', 'monthlyMortgage', 'mortgageYearsLeft',
           'monthlyIncome', 'currentExpense', 'investRatio', 'salaryGrowth', 'inflationRate',
           'currentCash', 'bankReturnRate', 'currentInvest', 'investReturnRate',
-          'currentMpf', 'mpfProfile', 'familySupport', 'otherIncome',
+          'currentMpf', 'mpfProfile', 'drawdownOrder', 'familySupport', 'otherIncome',
           'expHousing', 'expDaily', 'expMedical', 'expLeisure',
           'stratCutSpend', 'extraSaveAmount', 'stratAnnuity', 'annuityAmount',
           'stratPartTime', 'partTimeIncome', 'stratCrash'
