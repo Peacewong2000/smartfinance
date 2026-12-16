@@ -113,12 +113,16 @@
         </button>
       </form>
 
-      <!-- 📥 網上支付快速導入（方案 4 推送捷徑 ＋ 截圖辨識） -->
-      <div id="paymentImportCard" class="mt-5 pt-5 border-t border-slate-100 space-y-3">
+      <!-- 📥 網上支付快速導入（共用掛載區：單次／日結／週結／月結皆可使用） -->
+      <div id="importMount-add" class="mt-5 pt-5 border-t border-slate-100">
+      <div id="paymentImportCard" class="bg-white rounded-3xl p-5 card-shadow space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 class="text-sm font-black text-slate-800">📥 網上支付快速導入（八達通 / PayMe / 微信支付）</h4>
-            <p class="text-[11px] text-slate-500">有推送時可用手機捷徑或貼上通知；無推送（如實體八達通）可直接上傳截圖批量辨識支出或收入</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h4 class="text-sm font-black text-slate-800">📥 網上支付快速導入（八達通 / PayMe / 微信 / AlipayHK）</h4>
+              <span id="impContextBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">單次輸入模式</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">貼上通知或上傳截圖批量辨識支出（僅計算實際支出，自動略過收入與轉帳，並依商戶自動對類）</p>
           </div>
           <button type="button" id="btnToggleImportPanel" onclick="togglePaymentImportPanel()" class="px-3.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-black transition">
             ➕ 展開導入工具
@@ -174,18 +178,42 @@
           <!-- 預覽與確認表格 -->
           <div id="impPreviewBox" class="hidden space-y-3 pt-2 border-t border-slate-200">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs font-black text-slate-800">🔎 請核對解析結果（可修改類型：支出／額外收入／內部轉帳）</p>
+              <p class="text-xs font-black text-slate-800">🔎 請核對支出明細（已自動略過收入與轉帳，並自動配對大類）</p>
               <button type="button" onclick="clearImportPreview()" class="text-[11px] font-bold text-slate-400 hover:text-rose-600">清除清單</button>
             </div>
+
+            <!-- 跨分頁／月結智能引導橫幅 -->
+            <div id="impPeriodBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="impPeriodBannerText" class="font-bold text-amber-900"></span>
+              <div id="impPeriodBannerActions" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <!-- 日期／時段篩選列 -->
+            <div id="impPeriodFilterBar" class="p-2.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-slate-500">導入時段篩選：</span>
+                <button type="button" id="impFilter-tab" onclick="setImportDateFilterMode('tab')" class="px-2.5 py-1 rounded-lg font-bold bg-teal-700 text-white transition">依目前分頁</button>
+                <button type="button" id="impFilter-range" onclick="setImportDateFilterMode('range')" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 transition">自訂日期區間</button>
+                <button type="button" id="impFilter-all" onclick="setImportDateFilterMode('all')" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 transition">全部日期</button>
+              </div>
+              <div id="impCustomDateRange" class="hidden flex items-center gap-1.5">
+                <input type="date" id="impRangeStart" onchange="applyImportDateFilter()" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px]" />
+                <span class="text-slate-400">至</span>
+                <input type="date" id="impRangeEnd" onchange="applyImportDateFilter()" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px]" />
+              </div>
+              <span id="impFilterStatusText" class="font-bold text-teal-700"></span>
+            </div>
+
             <div id="impPreviewList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span id="impSummaryHint" class="text-[11px] font-bold text-slate-500"></span>
               <button type="button" onclick="confirmBatchPaymentImport()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
-                ✅ 確認導入已勾選項目至雲端
+                ✅ 確認導入已勾選支出至雲端
               </button>
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -204,6 +232,8 @@
           批量寫入雲端帳本
         </button>
       </div>
+
+      <div id="importMount-daily"></div>
 
       <div class="bg-white rounded-3xl p-5 card-shadow">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -249,6 +279,8 @@
           批量寫入雲端帳本
         </button>
       </div>
+
+      <div id="importMount-weekly"></div>
 
       <div class="bg-white rounded-3xl p-4 sm:p-5 card-shadow flex items-center justify-between">
         <div>
@@ -371,6 +403,50 @@
         </div>
       </div>
 
+      <!-- 月結：按月補記收支（漏記時可即時按月補入支出或額外收入） -->
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4" data-html2canvas-ignore="true">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-base font-black text-slate-800">✍️ 月結・按月補記收支（<span id="monthlyEntryMonthLabel">本月</span>）</h4>
+            <p class="text-xs text-slate-500">檢視月結時發現漏記？可在此按月快速補入「支出」或「額外收入」，儲存後即時更新月結與明細</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="addBatchRow('monthly')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold hover:bg-teal-100">+ 增加一列</button>
+          </div>
+        </div>
+        <div id="monthlyBatchRowsContainer" class="space-y-2"></div>
+        <button type="button" onclick="submitBatchExpenses('monthly')" class="px-6 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-sm">
+          批量寫入本月帳本
+        </button>
+      </div>
+
+      <div id="importMount-monthly" data-html2canvas-ignore="true"></div>
+
+      <!-- 月結：不同支出與收支明細檢視 -->
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 class="text-base font-black text-slate-800">🧾 本月支出明細（<span id="monthlyDetailsMonthLabel">本月</span>）</h4>
+            <p class="text-xs text-slate-500">依大類篩選檢視當月每一筆支出或額外收入明細，支援核對與刪除</p>
+          </div>
+          <div class="text-right">
+            <span class="block text-[10px] font-bold text-slate-400">篩選結果合計</span>
+            <span id="monthlyDetailsTotal" class="text-base font-black text-teal-800">$0（0 筆）</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2" data-html2canvas-ignore="true">
+          <div id="monthlyCategoryFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1 text-[11px] font-bold">
+            <button type="button" id="mTypeBtn-expense" onclick="setMonthlyDetailType('expense')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition">💸 僅看支出</button>
+            <button type="button" id="mTypeBtn-income" onclick="setMonthlyDetailType('income')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">💰 額外收入</button>
+            <button type="button" id="mTypeBtn-all" onclick="setMonthlyDetailType('all')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">📋 全部收支</button>
+          </div>
+        </div>
+
+        <div id="monthlyExpenseDetailsList" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+
       <div class="bg-white rounded-3xl p-5 card-shadow">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
@@ -411,17 +487,20 @@
     let memChartInstance = null;
     let multiMonthChartInstance = null;
     let batchInitialized = false;
+    let activeBudgetSubTab = 'add';
+    let monthlyDetailCatFilter = 'all';
+    let monthlyDetailTypeFilter = 'expense';
 
     const CATEGORIES = {
-      rent: { name: "租金開支", color: "#0369a1" },
-      food: { name: "飲食買餸", color: "#0d9488" },
-      housing: { name: "水電煤/管理費", color: "#0284c7" },
-      transport: { name: "交通出行", color: "#6366f1" },
-      kids: { name: "子女教育/用品", color: "#f59e0b" },
-      shopping: { name: "日常購物/服飾", color: "#ec4899" },
-      medical: { name: "醫療保健", color: "#ef4444" },
-      entertainment: { name: "休閒娛樂", color: "#8b5cf6" },
-      other: { name: "其他雜項", color: "#64748b" }
+      rent: { name: "租金開支", emoji: "🏠", color: "#0369a1" },
+      food: { name: "飲食買餸", emoji: "🍱", color: "#0d9488" },
+      housing: { name: "水電煤/管理費", emoji: "💡", color: "#0284c7" },
+      transport: { name: "交通出行", emoji: "🚇", color: "#6366f1" },
+      kids: { name: "子女教育/用品", emoji: "🧸", color: "#f59e0b" },
+      shopping: { name: "日常購物/服飾", emoji: "🛍️", color: "#ec4899" },
+      medical: { name: "醫療保健", emoji: "🏥", color: "#ef4444" },
+      entertainment: { name: "休閒娛樂", emoji: "🎬", color: "#8b5cf6" },
+      other: { name: "其他雜項", emoji: "📦", color: "#64748b" }
     };
 
     function getLocalISO(d = new Date()) {
@@ -466,6 +545,7 @@
       if (!batchInitialized) {
         initBatchRows('daily');
         initBatchRows('weekly');
+        initBatchRows('monthly');
         batchInitialized = true;
       }
     }
@@ -526,10 +606,21 @@
     });
 
     // ==================== 渲染所有家計通視圖 ====================
-    document.getElementById('budgetMonthFilter').addEventListener('change', renderAllBudgetViews);
+    document.getElementById('budgetMonthFilter').addEventListener('change', () => {
+      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
+      const defaultMonthDate = monthStr === todayISO.slice(0, 7) ? todayISO : `${monthStr}-01`;
+      document.querySelectorAll('#monthlyBatchRowsContainer .b-date').forEach(el => { el.value = defaultMonthDate; });
+      if (activeBudgetSubTab === 'monthly' && importPreviewItems.length) {
+        applyImportDateFilter();
+      }
+      renderAllBudgetViews();
+    });
     document.getElementById('dailyDatePicker').addEventListener('change', () => {
       const picked = document.getElementById('dailyDatePicker').value || todayISO;
       document.querySelectorAll('#dailyBatchRowsContainer .b-date').forEach(el => { el.value = picked; });
+      if (activeBudgetSubTab === 'daily' && importPreviewItems.length) {
+        applyImportDateFilter();
+      }
       renderAllBudgetViews();
     });
 
@@ -614,6 +705,7 @@
 
       renderDailyView(scoped);
       renderWeeklyAnalysis(scoped);
+      renderMonthlyDetails(monthStr);
       renderMonthlyAndMultiMonthCharts(scoped, monthScoped, monthStr, totalIncome, profileRent, profileTax, profileIns);
     }
 
@@ -866,30 +958,152 @@
       });
     }
 
-    // ==================== 日結 / 週結共用批量補入 ====================
+    // ==================== 月結明細檢視（依大類與收支類型篩選） ====================
+    window.setMonthlyDetailCat = function(catId) {
+      monthlyDetailCatFilter = catId;
+      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
+      renderMonthlyDetails(monthStr);
+    };
+
+    window.setMonthlyDetailType = function(type) {
+      monthlyDetailTypeFilter = type;
+      ['expense', 'income', 'all'].forEach(t => {
+        const btn = document.getElementById(`mTypeBtn-${t}`);
+        if (!btn) return;
+        btn.className = t === type
+          ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition'
+          : 'px-2.5 py-1 rounded-lg text-slate-600 transition';
+      });
+      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
+      renderMonthlyDetails(monthStr);
+    };
+
+    function renderMonthlyDetails(monthStr) {
+      if (!familyData) return;
+      const entryLabel = document.getElementById('monthlyEntryMonthLabel');
+      const detailsLabel = document.getElementById('monthlyDetailsMonthLabel');
+      if (entryLabel) entryLabel.textContent = monthStr;
+      if (detailsLabel) detailsLabel.textContent = monthStr;
+
+      const myMemberId = userProfile?.memberId;
+      let monthItems = allExpenses.filter(e => (e.date || '').startsWith(monthStr));
+      if (viewScope === 'personal') {
+        monthItems = monthItems.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
+      }
+
+      if (monthlyDetailTypeFilter === 'expense') {
+        monthItems = monthItems.filter(e => e.type !== 'income');
+      } else if (monthlyDetailTypeFilter === 'income') {
+        monthItems = monthItems.filter(e => e.type === 'income');
+      }
+
+      // 統計各大類筆數與金額供篩選按鈕使用
+      const catCounts = {};
+      const catSums = {};
+      monthItems.forEach(e => {
+        const cid = e.type === 'income' ? 'income' : (e.categoryId || 'other');
+        catCounts[cid] = (catCounts[cid] || 0) + 1;
+        catSums[cid] = (catSums[cid] || 0) + Number(e.amount || 0);
+      });
+
+      const filterBar = document.getElementById('monthlyCategoryFilterBar');
+      if (filterBar) {
+        if (monthlyDetailCatFilter !== 'all' && !catCounts[monthlyDetailCatFilter]) {
+          monthlyDetailCatFilter = 'all';
+        }
+        const pills = [
+          `<button type="button" onclick="setMonthlyDetailCat('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${monthlyDetailCatFilter === 'all' ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部 (${monthItems.length})</button>`
+        ];
+        Object.entries(catSums).sort((a, b) => b[1] - a[1]).forEach(([cid, sum]) => {
+          const label = cid === 'income' ? '💰 額外收入' : `${CATEGORIES[cid]?.emoji || '📦'} ${CATEGORIES[cid]?.name || cid}`;
+          const active = monthlyDetailCatFilter === cid;
+          pills.push(`<button type="button" onclick="setMonthlyDetailCat('${cid}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${label} $${sum.toLocaleString()}</button>`);
+        });
+        filterBar.innerHTML = pills.join('');
+      }
+
+      const filtered = monthItems
+        .filter(e => {
+          if (monthlyDetailCatFilter === 'all') return true;
+          const cid = e.type === 'income' ? 'income' : (e.categoryId || 'other');
+          return cid === monthlyDetailCatFilter;
+        })
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const total = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalEl = document.getElementById('monthlyDetailsTotal');
+      if (totalEl) totalEl.textContent = `$${total.toLocaleString()}（${filtered.length} 筆）`;
+
+      const listEl = document.getElementById('monthlyExpenseDetailsList');
+      if (!listEl) return;
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">此月份暫無符合篩選條件的收支明細</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(exp => {
+        const isInc = exp.type === 'income';
+        const m = familyData.members.find(x => x.id === exp.memberId) || { emoji: '👤', name: '成員' };
+        const cat = isInc
+          ? { emoji: '💰', name: '額外收入' }
+          : (CATEGORIES[exp.categoryId] || { emoji: '📦', name: '其他' });
+        const displayTitle = isInc ? (exp.item || exp.itemName || '額外收入') : formatDisplayItem(exp);
+        return `
+          <div class="py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" ${exp.verified !== false ? 'checked' : ''} onchange="toggleExpenseField('${exp.id}', 'verified', this.checked)" class="w-4 h-4 rounded text-teal-600 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 truncate">${displayTitle}</p>
+                <p class="text-[11px] text-slate-400">${exp.date || ''} • ${m.emoji} ${m.name} • ${cat.emoji} ${cat.name}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-black ${isInc ? 'text-emerald-600' : 'text-slate-800'}">${isInc ? '+' : ''}$${Number(exp.amount || 0).toLocaleString()}</span>
+              <button onclick="deleteExpenseItem('${exp.id}')" class="px-2 py-1 rounded-lg text-xs text-slate-300 hover:text-rose-600">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 日結 / 週結 / 月結共用批量補入 ====================
     function getBatchContainerId(scope) {
-      return scope === 'daily' ? 'dailyBatchRowsContainer' : 'batchRowsContainer';
+      if (scope === 'daily') return 'dailyBatchRowsContainer';
+      if (scope === 'monthly') return 'monthlyBatchRowsContainer';
+      return 'batchRowsContainer';
     }
 
     function initBatchRows(scope = 'weekly') {
       const container = document.getElementById(getBatchContainerId(scope));
       if (!container || !familyData) return;
       container.innerHTML = "";
-      for (let i = 0; i < 3; i++) window.addBatchRow(scope);
+      const rowCount = scope === 'monthly' ? 2 : 3;
+      for (let i = 0; i < rowCount; i++) window.addBatchRow(scope);
     }
 
     window.addBatchRow = function(scope = 'weekly') {
       const container = document.getElementById(getBatchContainerId(scope));
       if (!container || !familyData) return;
+      const monthStr = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
       const defaultDate = scope === 'daily'
         ? (document.getElementById('dailyDatePicker')?.value || todayISO)
-        : todayISO;
+        : (scope === 'monthly'
+          ? (monthStr === todayISO.slice(0, 7) ? todayISO : `${monthStr}-01`)
+          : todayISO);
       const memberOpts = familyData.members.map(m =>
         `<option value="${m.id}" ${m.id === 'family_shared' ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
       ).join('');
       const row = document.createElement('div');
-      row.className = "grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 batch-row";
+      row.className = scope === 'monthly'
+        ? "grid grid-cols-2 sm:grid-cols-6 gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 batch-row"
+        : "grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 batch-row";
       row.innerHTML = `
+        ${scope === 'monthly' ? `
+          <select class="b-type px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+            <option value="expense" selected>💸 支出</option>
+            <option value="income">💰 額外收入</option>
+          </select>
+        ` : ''}
         <input type="date" value="${defaultDate}" class="b-date px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
         <select class="b-mem px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">${memberOpts}</select>
         <select class="b-cat px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
@@ -900,10 +1114,11 @@
           <option value="shopping">🛍️ 日常購物</option>
           <option value="kids">🧸 子女用品</option>
           <option value="medical">🏥 醫療保健</option>
+          <option value="entertainment">🎬 休閒娛樂</option>
           <option value="other">📦 其他</option>
         </select>
         <input type="text" placeholder="項目(選填)" class="b-item px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-        <input type="number" placeholder="金額 $" class="b-amt px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+        <input type="number" min="0.1" step="0.1" placeholder="金額 $" class="b-amt px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
       `;
       container.appendChild(row);
     };
@@ -916,9 +1131,11 @@
       for (const r of rows) {
         const amt = Number(r.querySelector('.b-amt').value);
         if (amt > 0) {
+          const entryType = r.querySelector('.b-type')?.value || 'expense';
           items.push({
+            type: entryType,
             memberId: r.querySelector('.b-mem').value,
-            categoryId: r.querySelector('.b-cat').value,
+            categoryId: entryType === 'income' ? 'other' : r.querySelector('.b-cat').value,
             item: r.querySelector('.b-item').value.trim(),
             amount: amt,
             date: r.querySelector('.b-date').value,
@@ -929,7 +1146,7 @@
       }
       if (items.length > 0) {
         window.parent.postMessage({ type: 'BUDGET_BATCH_ADD', payload: items }, '*');
-        alert(`已成功批量寫入 ${items.length} 筆開支至雲端帳本！`);
+        alert(`已成功批量寫入 ${items.length} 筆紀錄至雲端帳本！`);
         initBatchRows(scope);
       }
     };
@@ -955,7 +1172,29 @@
       link.click();
     };
 
+    function mountPaymentImportCard(sub) {
+      const card = document.getElementById('paymentImportCard');
+      const targetMount = document.getElementById(`importMount-${sub}`);
+      if (card && targetMount && card.parentElement !== targetMount) {
+        targetMount.appendChild(card);
+      }
+      const badge = document.getElementById('impContextBadge');
+      if (badge) {
+        const labels = {
+          add: '單次輸入模式',
+          daily: `一日一結 (${document.getElementById('dailyDatePicker')?.value || todayISO})`,
+          weekly: '一週一結（近 7 日）',
+          monthly: `月結 (${document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7)})`
+        };
+        badge.textContent = labels[sub] || '導入模式';
+      }
+      if (importPreviewItems.length > 0) {
+        applyImportDateFilter();
+      }
+    }
+
     window.switchBudgetSubTab = function(sub) {
+      activeBudgetSubTab = sub;
       ['add', 'daily', 'weekly', 'monthly'].forEach(s => {
         document.getElementById(`bpanel-${s}`).classList.toggle('hidden', s !== sub);
         const btn = document.getElementById(`bsub-${s}`);
@@ -965,11 +1204,14 @@
       document.getElementById('scopeControlBar').classList.toggle('hidden', sub === 'add');
       document.getElementById('monthFilterBox').classList.toggle('hidden', sub !== 'monthly');
       if (sub === 'monthly') renderAllBudgetViews();
+      mountPaymentImportCard(sub);
     };
 
-    // ==================== 網上支付快速導入（推送捷徑 + 截圖 OCR + AI 解析） ====================
+    // ==================== 網上支付快速導入（推送捷徑 + 截圖 OCR + AI 解析 + 智能分頁時段對接） ====================
     let importPreviewItems = [];
     let importPanelOpen = false;
+    let importDateFilterMode = 'tab'; // 'tab' | 'range' | 'all'
+    let importSkippedCount = 0;
 
     (function initShortcutTemplateUrl() {
       const el = document.getElementById('shortcutUrlTemplate');
@@ -1009,6 +1251,17 @@
       });
     };
 
+    function getActiveImportDefaultDate() {
+      if (activeBudgetSubTab === 'daily') {
+        return document.getElementById('dailyDatePicker')?.value || todayISO;
+      }
+      if (activeBudgetSubTab === 'monthly') {
+        const monthStr = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
+        return monthStr === todayISO.slice(0, 7) ? todayISO : `${monthStr}-01`;
+      }
+      return todayISO;
+    }
+
     function handlePrefillPaymentImport(payload) {
       window.switchBudgetSubTab('add');
       window.togglePaymentImportPanel(true);
@@ -1017,71 +1270,129 @@
       if (payload.importText) {
         document.getElementById('impRawText').value = payload.importText;
         window.parsePaymentImportText();
-      } else if (Number(payload.amount) > 0) {
+      } else if (Number(payload.amount) > 0 && payload.kind !== 'income') {
+        const name = payload.item || '網上支付';
+        importSkippedCount = 0;
         importPreviewItems = [{
           checked: true,
-          date: payload.date || todayISO,
-          itemName: payload.item || '網上支付',
+          date: payload.date || getActiveImportDefaultDate(),
+          itemName: name,
           amount: Number(payload.amount),
-          kind: payload.kind === 'income' ? 'income' : 'expense',
-          categoryId: inferCategoryFromName(payload.item || '')
+          categoryId: inferCategoryFromName(name),
+          memberId: 'family_shared',
+          inPeriod: true
         }];
         renderImportPreview();
       }
     }
 
+    // 兩層自動分類匹配：1. 歷史記帳項目優先匹配 -> 2. 香港常見商戶與關鍵字庫
     function inferCategoryFromName(name) {
-      const s = (name || '').toLowerCase();
-      if (/港鐵|mtr|九巴|城巴|小巴|的士|巴士|交通|tunnel|隧道|八達通/.test(s)) return 'transport';
-      if (/餐廳|茶餐廳|咖啡|starbucks|麥當勞|大家樂|美心|百佳|惠康|街市|外賣|foodpanda|deliveroo|keeta|買餸|食/.test(s)) return 'food';
-      if (/中電|港燈|煤氣|水費|寬頻|電話|管理費/.test(s)) return 'housing';
-      if (/租/.test(s)) return 'rent';
-      if (/學校|補習|書|玩具/.test(s)) return 'kids';
-      if (/診所|醫院|藥|萬寧|屈臣氏/.test(s)) return 'medical';
-      if (/戲院|netflix|spotify|遊戲|旅行/.test(s)) return 'entertainment';
-      if (/hktvmall|淘寶|網購|百貨|購物/.test(s)) return 'shopping';
+      const clean = (name || '').trim().toLowerCase();
+      if (!clean) return 'other';
+
+      // 第一層：從過往已記帳項目學習（精準或包含匹配）
+      if (Array.isArray(allExpenses) && allExpenses.length > 0) {
+        const pastExpenses = allExpenses.filter(e => e.type !== 'income' && e.item && CATEGORIES[e.categoryId]);
+        const exact = pastExpenses.find(e => e.item.trim().toLowerCase() === clean);
+        if (exact) return exact.categoryId;
+
+        const fuzzy = pastExpenses.find(e => {
+          const hist = e.item.trim().toLowerCase();
+          return hist.length >= 2 && (clean.includes(hist) || hist.includes(clean));
+        });
+        if (fuzzy) return fuzzy.categoryId;
+      }
+
+      // 第二層：擴充香港商戶與消費關鍵字庫
+      if (/港鐵|mtr|九巴|kmb|城巴|citybus|龍運|小巴|的士|taxi|uber|電車|渡輪|天星|tunnel|隧道|油站|中石化|shell|esso|caltex|泊車|停車場|wilson parking|快易通|autotoll|車費|車資|八達通/.test(clean)) return 'transport';
+      if (/餐廳|茶餐廳|冰室|咖啡|coffee|starbucks|pacific coffee|pret|麥當勞|mcdonald|大家樂|大快活|美心|maxim|譚仔|三哥|壽司郎|sushiro|元氣|吉野家|kfc|pizza|薩莉亞|太興|翠華|敏華|米線|拉麵|麵包|聖安娜|東海堂|百佳|parknshop|惠康|wellcome|fusion|taste|aeon|donki|don don donki|一田|yata|sogo|759|阿信屋|優品360|7-11|7-eleven|seven|ok便利|circle k|街市|買餸|外賣|foodpanda|deliveroo|keeta|飲茶|點心|酒樓|火鍋|燒肉|甜品|奶茶|手搖|食/.test(clean)) return 'food';
+      if (/中電|clp|港燈|hke|煤氣|towngas|水費|水務署|寬頻|hkbn|netvigator|網上行|電話費|csl|1010|smartone|數碼通|3hk|中國移動|cmhk|管理費|差餉|地租|物業/.test(clean)) return 'housing';
+      if (/租金|租屋|交租|rent/.test(clean)) return 'rent';
+      if (/學校|學費|補習|興趣班|功課|書局|商務|三聯|中華書局|誠品|玩具|反斗城|嬰兒|奶粉|尿片|母嬰/.test(clean)) return 'kids';
+      if (/診所|醫院|醫務|牙醫|中醫|物理治療|藥房|萬寧|mannings|屈臣氏|watsons|醫療|體檢|驗身/.test(clean)) return 'medical';
+      if (/戲院|電影|broadway|百老匯|mcl|英皇戲院|netflix|spotify|disney\+|youtube|icloud|apple\.com|app store|google play|playstation|nintendo|steam|遊戲|旅行|酒店|機票|klook|kkday|trip\.com|agoda|卡拉ok|主題樂園|海洋公園|迪士尼/.test(clean)) return 'entertainment';
+      if (/hktvmall|淘寶|taobao|天貓|拼多多|amazon|uniqlo|gu|zara|h&m|ikea|宜家|實惠|pricerite|日本城|jhc|豐澤|fortress|百老匯電器|蘇寧|百貨|網購|服飾|鞋|購物|化妝|護膚|sephora|sasa|莎莎/.test(clean)) return 'shopping';
       return 'other';
     }
 
-    function runLocalImportParser(rawText) {
+    function parseFlexDateFromText(line, fallbackDate) {
+      const curYear = Number((fallbackDate || todayISO).slice(0, 4)) || new Date().getFullYear();
+      const isoMatch = line.match(/(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+      const dmyMatch = line.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d{2})\b/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+      }
+      const cjkFullMatch = line.match(/(20\d{2})年(\d{1,2})月(\d{1,2})日?/);
+      if (cjkFullMatch) {
+        return `${cjkFullMatch[1]}-${cjkFullMatch[2].padStart(2, '0')}-${cjkFullMatch[3].padStart(2, '0')}`;
+      }
+      const mdCjkMatch = line.match(/(\d{1,2})月(\d{1,2})日?/);
+      if (mdCjkMatch) {
+        return `${curYear}-${mdCjkMatch[1].padStart(2, '0')}-${mdCjkMatch[2].padStart(2, '0')}`;
+      }
+      const slashMdMatch = line.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+      if (slashMdMatch) {
+        const a = Number(slashMdMatch[1]), b = Number(slashMdMatch[2]);
+        // 香港常見 DD/MM 格式：若第一組 > 12 必定是日/月；否則亦優先視為 DD/MM（若第二組 > 12 則為 MM/DD）
+        const month = b > 12 ? a : b;
+        const day = b > 12 ? b : a;
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${curYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+      }
+      const engMonthMap = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+      const engMatch = line.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:\s+(20\d{2}))?\b/i);
+      if (engMatch) {
+        const y = engMatch[3] || curYear;
+        const m = engMonthMap[engMatch[2].toLowerCase()];
+        return `${y}-${m}-${engMatch[1].padStart(2, '0')}`;
+      }
+      return fallbackDate;
+    }
+
+    function runLocalImportParser(rawText, fallbackDate) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
-      const curYear = new Date().getFullYear();
+      let skippedCount = 0;
 
       for (const line of lines) {
-        if (/餘額|balance|合計|總計/i.test(line) && !/付款|消費|收到|轉入|轉出|paid|received/i.test(line)) continue;
+        if (/餘額|balance|合計|總計|小計/i.test(line) && !/付款|消費|收到|轉入|轉出|paid|spent|received/i.test(line)) continue;
         const amtMatch = line.match(/(?:HK\$|\$|RMB|¥)?\s*(-?\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/);
         if (!amtMatch) continue;
         const rawNum = Number(amtMatch[1].replace(/,/g, ''));
         const amt = Math.abs(rawNum);
         if (!(amt > 0 && amt < 500000)) continue;
 
-        let dateStr = todayISO;
-        const isoMatch = line.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
-        const mdMatch = line.match(/(\d{1,2})[月/-](\d{1,2})[日]?/);
-        if (isoMatch) {
-          dateStr = `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
-        } else if (mdMatch) {
-          dateStr = `${curYear}-${mdMatch[1].padStart(2, '0')}-${mdMatch[2].padStart(2, '0')}`;
+        // 僅計算支出：自動略過收入、退款、回贈與轉入項目
+        const isIncomeOrTransfer = /收到|入數|轉入|退款|退稅|津貼|回贈|薪金|出糧|received|refund|cashback|\+\s*(?:HK\$|\$)/i.test(line);
+        if (isIncomeOrTransfer) {
+          skippedCount++;
+          continue;
         }
 
-        const isIncome = /收到|入數|轉入|退款|退稅|津貼|回贈|received|refund|\+\s*(?:HK\$|\$)/i.test(line);
+        const dateStr = parseFlexDateFromText(line, fallbackDate);
         const cleanName = line
-          .replace(/(?:20\d{2}[-/])?\d{1,2}[月/-]\d{1,2}[日]?/g, '')
+          .replace(/(?:20\d{2}[-/.])?\d{1,2}[月/.-]\d{1,2}日?(?:[-/.]20\d{2})?/g, '')
+          .replace(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:\s+20\d{2})?\b/gi, '')
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '')
           .replace(/(?:HK\$|\$|RMB|¥)?\s*-?\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?/g, '')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, 20) || (isIncome ? '網上收款' : '網上支付消費');
+          .slice(0, 24) || '網上支付消費';
 
         items.push({
           date: dateStr,
           itemName: cleanName,
           amount: amt,
-          kind: isIncome ? 'income' : 'expense',
-          categoryId: isIncome ? 'other' : inferCategoryFromName(cleanName)
+          kind: 'expense',
+          categoryId: inferCategoryFromName(cleanName)
         });
       }
-      return items;
+      return { items, skippedCount };
     }
 
     async function parseTextToImportPreview(rawText, sourceHint = 'auto') {
@@ -1089,17 +1400,21 @@
       const btn = document.getElementById('btnParseRawText');
       if (btn) { btn.disabled = true; btn.textContent = '解析中...'; }
 
+      const fallbackDate = getActiveImportDefaultDate();
       let parsedItems = [];
+      let skippedCount = 0;
+
       try {
         const res = await fetch('/api/import-parse', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: rawText, sourceHint, defaultDate: todayISO })
+          body: JSON.stringify({ text: rawText, sourceHint, defaultDate: fallbackDate })
         });
         const data = await res.json();
         if (res.ok && data && Array.isArray(data.items) && data.items.length > 0) {
-          parsedItems = data.items;
-          badge.textContent = `🤖 DeepSeek 解析 ${parsedItems.length} 筆`;
+          parsedItems = data.items.filter(it => !it.kind || it.kind === 'expense');
+          skippedCount = Number(data.skippedNonExpense || 0) + (data.items.length - parsedItems.length);
+          badge.textContent = `🤖 DeepSeek 解析 ${parsedItems.length} 筆支出`;
           badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         }
       } catch (err) {
@@ -1109,27 +1424,184 @@
       }
 
       if (parsedItems.length === 0) {
-        parsedItems = runLocalImportParser(rawText);
-        badge.textContent = `⚡ 本地解析 ${parsedItems.length} 筆`;
+        const localRes = runLocalImportParser(rawText, fallbackDate);
+        parsedItems = localRes.items;
+        skippedCount = localRes.skippedCount;
+        badge.textContent = `⚡ 本地解析 ${parsedItems.length} 筆支出`;
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
       }
 
       if (parsedItems.length === 0) {
-        alert('未能從文字中識別出有效金額交易，請確認文字內包含金額數字（如 $45 或 HK$120）。');
+        alert(skippedCount > 0
+          ? `偵測到的 ${skippedCount} 筆皆為收入／轉帳紀錄，電子支付導入僅計算支出。`
+          : '未能從文字中識別出有效支出交易，請確認文字內包含金額數字（如 $45 或 HK$120）。');
         return;
       }
 
-      importPreviewItems = parsedItems.map(it => ({
-        checked: it.kind !== 'transfer',
-        date: it.date || todayISO,
-        itemName: it.itemName || '網上支付',
-        amount: Number(it.amount) || 0,
-        kind: ['expense', 'income', 'transfer'].includes(it.kind) ? it.kind : 'expense',
-        categoryId: CATEGORIES[it.categoryId] ? it.categoryId : inferCategoryFromName(it.itemName),
-        memberId: 'family_shared'
-      }));
-      renderImportPreview();
+      importSkippedCount = skippedCount;
+      importPreviewItems = parsedItems.map(it => {
+        const name = it.itemName || '網上支付';
+        const inferred = inferCategoryFromName(name);
+        const finalCat = (CATEGORIES[it.categoryId] && it.categoryId !== 'other')
+          ? (inferred !== 'other' ? inferred : it.categoryId)
+          : inferred;
+        return {
+          checked: true,
+          date: it.date || fallbackDate,
+          itemName: name,
+          amount: Number(it.amount) || 0,
+          categoryId: CATEGORIES[finalCat] ? finalCat : 'other',
+          memberId: 'family_shared',
+          inPeriod: true
+        };
+      });
+
+      importDateFilterMode = 'tab';
+      applyImportDateFilter();
     }
+
+    function getTabDateBounds(sub = activeBudgetSubTab) {
+      if (sub === 'daily') {
+        const d = document.getElementById('dailyDatePicker')?.value || todayISO;
+        return { start: d, end: d, label: `當日 (${d})` };
+      }
+      if (sub === 'weekly') {
+        const now = new Date();
+        const start = getLocalISO(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000));
+        return { start, end: todayISO, label: `近 7 日 (${start} ~ ${todayISO})` };
+      }
+      if (sub === 'monthly') {
+        const m = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
+        return { start: `${m}-01`, end: `${m}-31`, label: `本月 (${m})` };
+      }
+      return { start: '', end: '', label: '全部日期' };
+    }
+
+    window.setImportDateFilterMode = function(mode) {
+      importDateFilterMode = mode;
+      ['tab', 'range', 'all'].forEach(m => {
+        const btn = document.getElementById(`impFilter-${m}`);
+        if (!btn) return;
+        btn.className = m === mode
+          ? 'px-2.5 py-1 rounded-lg font-bold bg-teal-700 text-white transition'
+          : 'px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-600 transition';
+      });
+      const customBox = document.getElementById('impCustomDateRange');
+      if (customBox) customBox.classList.toggle('hidden', mode !== 'range');
+
+      if (mode === 'range' && importPreviewItems.length) {
+        const dates = importPreviewItems.map(i => i.date).filter(Boolean).sort();
+        const sEl = document.getElementById('impRangeStart');
+        const eEl = document.getElementById('impRangeEnd');
+        if (sEl && !sEl.value && dates.length) sEl.value = dates[0];
+        if (eEl && !eEl.value && dates.length) eEl.value = dates[dates.length - 1];
+      }
+      applyImportDateFilter();
+    };
+
+    window.applyImportDateFilter = function() {
+      if (!importPreviewItems.length) return;
+      let start = '', end = '', label = '全部日期';
+
+      if (importDateFilterMode === 'tab') {
+        const bounds = getTabDateBounds(activeBudgetSubTab);
+        start = bounds.start;
+        end = bounds.end;
+        label = bounds.label;
+      } else if (importDateFilterMode === 'range') {
+        start = document.getElementById('impRangeStart')?.value || '';
+        end = document.getElementById('impRangeEnd')?.value || '';
+        label = (start || end) ? `${start || '不限'} ~ ${end || '不限'}` : '自訂區間';
+      }
+
+      let matchCount = 0;
+      importPreviewItems.forEach(it => {
+        const inRange = (!start || it.date >= start) && (!end || it.date <= end);
+        it.inPeriod = inRange;
+        it.checked = inRange;
+        if (inRange) matchCount++;
+      });
+
+      const statusEl = document.getElementById('impFilterStatusText');
+      if (statusEl) statusEl.textContent = `篩選：${label}（符合 ${matchCount}/${importPreviewItems.length} 筆）`;
+
+      updateSmartPeriodBanner();
+      renderImportPreview();
+    };
+
+    function updateSmartPeriodBanner() {
+      const banner = document.getElementById('impPeriodBanner');
+      const textEl = document.getElementById('impPeriodBannerText');
+      const actionsEl = document.getElementById('impPeriodBannerActions');
+      if (!banner || !textEl || !actionsEl || !importPreviewItems.length) {
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+
+      const monthCounts = {};
+      const uniqueDates = new Set();
+      importPreviewItems.forEach(it => {
+        if (it.date) {
+          uniqueDates.add(it.date);
+          const ym = it.date.slice(0, 7);
+          monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+        }
+      });
+      const topMonth = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || todayISO.slice(0, 7);
+      const outOfPeriodCount = importPreviewItems.filter(it => !it.inPeriod).length;
+
+      if ((activeBudgetSubTab === 'daily' || activeBudgetSubTab === 'weekly') && (uniqueDates.size > 1 || outOfPeriodCount > 0)) {
+        banner.classList.remove('hidden');
+        const tabLabel = activeBudgetSubTab === 'daily' ? '一日一結' : '一週一結';
+        textEl.textContent = `💡 偵測到這份電子支付紀錄包含 ${uniqueDates.size} 個不同日期（主要為 ${topMonth}，共 ${importPreviewItems.length} 筆），目前為「${tabLabel}」模式：`;
+        actionsEl.innerHTML = `
+          <button type="button" onclick="switchImportToMonthly('${topMonth}')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-black shadow-xs transition">
+            📊 改在月結 (${topMonth}) 中導入
+          </button>
+          <button type="button" onclick="setImportDateFilterMode('tab')" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold hover:bg-amber-100 transition">
+            僅保留目前時段
+          </button>
+        `;
+        return;
+      }
+
+      if (activeBudgetSubTab === 'monthly') {
+        const curMonth = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
+        if (topMonth && topMonth !== curMonth && outOfPeriodCount > 0) {
+          banner.classList.remove('hidden');
+          textEl.textContent = `💡 偵測到這份紀錄主要屬於 ${topMonth}，與目前月結檢視月份 (${curMonth}) 不同：`;
+          actionsEl.innerHTML = `
+            <button type="button" onclick="switchMonthlyImportMonth('${topMonth}')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-black shadow-xs transition">
+              📅 切換月結至 ${topMonth} 並導入
+            </button>
+            <button type="button" onclick="setImportDateFilterMode('all')" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold hover:bg-amber-100 transition">
+              顯示全部日期
+            </button>
+          `;
+          return;
+        }
+      }
+
+      banner.classList.add('hidden');
+    }
+
+    window.switchImportToMonthly = function(targetMonth) {
+      const mFilter = document.getElementById('budgetMonthFilter');
+      if (mFilter && targetMonth) mFilter.value = targetMonth;
+      importDateFilterMode = 'tab';
+      window.switchBudgetSubTab('monthly');
+      window.togglePaymentImportPanel(true);
+      applyImportDateFilter();
+    };
+
+    window.switchMonthlyImportMonth = function(targetMonth) {
+      const mFilter = document.getElementById('budgetMonthFilter');
+      if (mFilter && targetMonth) mFilter.value = targetMonth;
+      importDateFilterMode = 'tab';
+      renderAllBudgetViews();
+      mountPaymentImportCard('monthly');
+      applyImportDateFilter();
+    };
 
     window.parsePaymentImportText = async function() {
       const rawText = document.getElementById('impRawText').value.trim();
@@ -1166,7 +1638,7 @@
           statusEl.textContent = '⚠️ 未能從截圖讀取到清晰文字，請嘗試更清晰的截圖。';
           return;
         }
-        statusEl.textContent = '✅ 截圖文字讀取完成，正在整理交易明細...';
+        statusEl.textContent = '✅ 截圖文字讀取完成，正在整理支出明細...';
         document.getElementById('impRawText').value = combinedText.trim();
         await parseTextToImportPreview(combinedText.trim(), 'screenshot_ocr');
         statusEl.classList.add('hidden');
@@ -1181,9 +1653,8 @@
     window.updateImportPreviewField = function(idx, field, val) {
       if (!importPreviewItems[idx]) return;
       importPreviewItems[idx][field] = field === 'amount' ? (Number(val) || 0) : val;
-      if (field === 'kind') {
-        importPreviewItems[idx].checked = val !== 'transfer';
-        renderImportPreview();
+      if (field === 'date') {
+        applyImportDateFilter();
         return;
       }
       updateImportSummaryHint();
@@ -1191,16 +1662,18 @@
 
     window.clearImportPreview = function() {
       importPreviewItems = [];
+      importSkippedCount = 0;
       document.getElementById('impPreviewBox').classList.add('hidden');
+      document.getElementById('impPeriodBanner')?.classList.add('hidden');
       document.getElementById('impPreviewList').innerHTML = '';
     };
 
     function updateImportSummaryHint() {
-      const checked = importPreviewItems.filter(it => it.checked && it.kind !== 'transfer' && it.amount > 0);
-      const expSum = checked.filter(it => it.kind === 'expense').reduce((s, it) => s + it.amount, 0);
-      const incSum = checked.filter(it => it.kind === 'income').reduce((s, it) => s + it.amount, 0);
+      const checked = importPreviewItems.filter(it => it.checked && it.amount > 0);
+      const expSum = checked.reduce((s, it) => s + Number(it.amount || 0), 0);
+      const skipNote = importSkippedCount > 0 ? ` · 已略過 ${importSkippedCount} 筆收入/轉帳` : '';
       document.getElementById('impSummaryHint').textContent =
-        `已選 ${checked.length} 筆（支出 $${expSum.toLocaleString()} · 額外收入 $${incSum.toLocaleString()}）`;
+        `已勾選 ${checked.length} 筆支出（合共 $${expSum.toLocaleString()}）${skipNote}`;
     }
 
     function renderImportPreview() {
@@ -1217,23 +1690,18 @@
         `<option value="${m.id}" ${m.id === selId ? 'selected' : ''}>${m.emoji} ${m.name}</option>`
       ).join('');
       const catOptions = (selCat) => Object.entries(CATEGORIES).map(([cid, info]) =>
-        `<option value="${cid}" ${cid === selCat ? 'selected' : ''}>${info.emoji} ${info.name}</option>`
+        `<option value="${cid}" ${cid === selCat ? 'selected' : ''}>${info.emoji || '📦'} ${info.name}</option>`
       ).join('');
 
       list.innerHTML = importPreviewItems.map((it, idx) => `
-        <div class="p-3 rounded-xl bg-white border ${it.kind === 'transfer' ? 'border-slate-200 opacity-60' : 'border-teal-200'} space-y-2 text-xs">
+        <div class="p-3 rounded-xl bg-white border ${it.inPeriod === false ? 'border-slate-200 opacity-55' : 'border-teal-200'} space-y-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
             <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="updateImportPreviewField(${idx}, 'checked', this.checked)" class="w-4 h-4 rounded text-teal-600" />
-            <select onchange="updateImportPreviewField(${idx}, 'kind', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 font-bold bg-slate-50">
-              <option value="expense" ${it.kind === 'expense' ? 'selected' : ''}>💸 日常支出</option>
-              <option value="income" ${it.kind === 'income' ? 'selected' : ''}>💰 家庭額外收入</option>
-              <option value="transfer" ${it.kind === 'transfer' ? 'selected' : ''}>🔁 內部轉帳(略過)</option>
-            </select>
+            <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 font-bold text-[11px]">💸 支出</span>
+            ${it.inPeriod === false ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[10px]">非目前時段</span>' : ''}
             <input type="date" value="${it.date}" onchange="updateImportPreviewField(${idx}, 'date', this.value)" class="px-2 py-1 rounded-lg border border-slate-200" />
             <select onchange="updateImportPreviewField(${idx}, 'memberId', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white">${memOptions(it.memberId)}</select>
-            ${it.kind === 'expense'
-              ? `<select onchange="updateImportPreviewField(${idx}, 'categoryId', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white">${catOptions(it.categoryId)}</select>`
-              : ''}
+            <select onchange="updateImportPreviewField(${idx}, 'categoryId', this.value)" class="px-2 py-1 rounded-lg border border-slate-200 bg-white">${catOptions(it.categoryId)}</select>
           </div>
           <div class="flex items-center gap-2">
             <input type="text" value="${it.itemName.replace(/"/g, '&quot;')}" onchange="updateImportPreviewField(${idx}, 'itemName', this.value)" placeholder="項目名稱" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 font-medium" />
@@ -1251,21 +1719,21 @@
     window.confirmBatchPaymentImport = function() {
       if (!familyData) return alert('請先登入並同步家庭資料');
       const toSave = importPreviewItems
-        .filter(it => it.checked && it.kind !== 'transfer' && Number(it.amount) > 0)
+        .filter(it => it.checked && Number(it.amount) > 0)
         .map(it => ({
-          type: it.kind === 'income' ? 'income' : 'expense',
+          type: 'expense',
           memberId: it.memberId || 'family_shared',
-          categoryId: it.kind === 'income' ? 'other' : (it.categoryId || 'other'),
-          itemName: it.itemName || (it.kind === 'income' ? '網上收款' : '網上支付'),
+          categoryId: CATEGORIES[it.categoryId] ? it.categoryId : inferCategoryFromName(it.itemName),
+          item: it.itemName || '網上支付',
           amount: Number(it.amount),
-          date: it.date || todayISO,
+          date: it.date || getActiveImportDefaultDate(),
           isPrivate: false,
           verified: true
         }));
 
-      if (!toSave.length) return alert('沒有可導入的已勾選項目');
+      if (!toSave.length) return alert('沒有可導入的已勾選支出項目');
       window.parent.postMessage({ type: 'BUDGET_BATCH_ADD', payload: toSave }, '*');
-      alert(`✅ 已成功導入 ${toSave.length} 筆紀錄至雲端帳本！`);
+      alert(`✅ 已成功導入 ${toSave.length} 筆支出紀錄至雲端帳本！`);
       document.getElementById('impRawText').value = '';
       window.clearImportPreview();
     };

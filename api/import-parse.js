@@ -28,38 +28,37 @@ module.exports = async function handler(req, res) {
     }
 
     const todayStr = defaultDate || new Date().toISOString().split('T')[0];
-    const systemPrompt = `你是一個香港家庭記帳助手，專門從「八達通 (Octopus)、PayMe、微信支付 (WeChat Pay HK)、銀行轉數快 (FPS) 推送通知、SMS、電郵或 App 截圖 OCR 文字」中提取交易紀錄。
+    const systemPrompt = `你是一個香港家庭記帳助手，專門從「八達通 (Octopus)、PayMe、微信支付 (WeChat Pay HK)、AlipayHK、銀行轉數快 (FPS) 推送通知、SMS、電郵或 App 截圖 OCR 文字」中提取「支出（消費／付款／扣款）」交易紀錄。
 
-請從輸入文字中提取所有有效交易（支援單筆或多筆），輸出嚴格的 JSON 格式（不要輸出任何 Markdown 標記或額外文字）：
+請從輸入文字中只提取有效「支出」交易（支援單筆或多筆），輸出嚴格的 JSON 格式（不要輸出任何 Markdown 標記或額外文字）：
 {
   "items": [
     {
-      "date": "YYYY-MM-DD（若文字無明確年份，使用今天年份；若無日期，使用 defaultDate）",
+      "date": "YYYY-MM-DD（支援識別 DD/MM/YYYY、DD/MM、MM月DD日、16 Dec 等格式並轉為 YYYY-MM-DD；若無明確年份，使用今天年份；若無日期，使用 defaultDate）",
       "itemName": "簡潔商戶或交易說明（繁體中文，最多20字）",
       "amount": 50.5,
-      "kind": "expense | income | transfer",
+      "kind": "expense",
       "categoryId": "rent | food | housing | transport | kids | shopping | medical | entertainment | other",
-      "platform": "octopus | payme | wechat | fps | other"
+      "platform": "octopus | payme | wechat | alipay | fps | other"
     }
   ]
 }
 
 判斷規則：
-1. amount 必須為正數（移除 HK$、$、-、+、逗號）。忽略餘額（Balance/餘額）數字，只取交易金額。
-2. kind 判斷：
-   - 付款、扣款、消費、搭車、增值（如無明確收入來源）、轉出、Paid、Spent、Payment → "expense"
-   - 收款、入數、轉入、退稅、津貼、現金回贈、Received、Refund → 若像外部收入或退款設為 "income"；若明顯為「家人之間轉數／夾錢還款」可設為 "transfer"（不確定時，一般收款設 "income" 讓用戶在前端確認）。
-3. categoryId 對應（僅用於 expense，income/transfer 可填 "other"）：
-   - 港鐵/MTR/九巴/城巴/小巴/的士/電車/Tunnel/隧道/油站 → "transport"
-   - 餐廳/茶餐廳/咖啡/Starbucks/麥當勞/大家樂/美心/百佳/惠康/街市/外賣/Deliveroo/Foodpanda/Keeta → "food"
-   - 中電/港燈/煤氣/水費/寬頻/電話費/管理費 → "housing"
+1. 只提取實際支出（付款、扣款、消費、搭車、轉出、繳費、Paid、Spent、Payment）。
+2. 完全略過「收入／收款／入數／轉入／退款／退稅／津貼／現金回贈／Received／Refund／+HK$」以及「餘額（Balance／餘額）」，不要放入 items。
+3. amount 必須為正數（移除 HK$、$、-、+、逗號）。忽略餘額數字，只取交易金額。
+4. categoryId 精準對應：
+   - 港鐵/MTR/九巴/城巴/小巴/的士/Uber/電車/Tunnel/隧道/油站/停車場/八達通車費 → "transport"
+   - 餐廳/茶餐廳/咖啡/Starbucks/麥當勞/大家樂/大快活/美心/譚仔/壽司郎/KFC/百佳/惠康/AEON/DONKI/一田/7-11/OK便利店/街市/外賣/Deliveroo/Foodpanda/Keeta → "food"
+   - 中電/港燈/煤氣/水費/寬頻/HKBN/csl/1010/Smarten/電話費/管理費/差餉 → "housing"
    - 租金/租屋 → "rent"
    - 學校/補習/書局/玩具/嬰兒用品 → "kids"
-   - 診所/醫院/藥房/萬寧/屈臣氏醫療 → "medical"
-   - 戲院/Netflix/Spotify/旅行/遊戲 → "entertainment"
-   - 網購/HKTVmall/淘寶/服飾/百貨 → "shopping"
+   - 診所/醫院/藥房/萬寧/屈臣氏 → "medical"
+   - 戲院/Netflix/Spotify/Disney+/Apple/App Store/旅行/遊戲 → "entertainment"
+   - 網購/HKTVmall/淘寶/拼多多/Amazon/UNIQLO/服飾/百貨 → "shopping"
    - 其他 → "other"
-4. 過濾掉 OCR 雜訊（如電量百分比、時間 12:34、頁面標題、廣告字眼），只保留真實金額交易。`;
+5. 過濾掉 OCR 雜訊（如電量百分比、時間 12:34、頁面標題、廣告字眼），只保留真實支出交易。`;
 
     const response = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
@@ -98,9 +97,15 @@ module.exports = async function handler(req, res) {
     const rawContent = data?.choices?.[0]?.message?.content || '{}';
     const parsed = JSON.parse(rawContent);
 
+    const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+    const expenseItems = rawItems
+      .filter(it => !it.kind || it.kind === 'expense')
+      .map(it => ({ ...it, kind: 'expense' }));
+
     return res.status(200).json({
       source: 'deepseek',
-      items: Array.isArray(parsed.items) ? parsed.items : []
+      items: expenseItems,
+      skippedNonExpense: rawItems.length - expenseItems.length
     });
   } catch (err) {
     console.error('import-parse error:', err);
