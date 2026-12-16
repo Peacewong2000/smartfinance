@@ -197,18 +197,23 @@
               </div>
             </div>
 
-            <div class="bg-white p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-3">
+            <div class="bg-white p-3 rounded-lg border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">現有家庭 MPF 總結餘 (HK$)</label>
                 <input type="number" id="currentMpf" value="0" step="10000" class="w-full px-2.5 py-1.5 border border-slate-300 rounded font-semibold" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">MPF 基金取向（65歲解鎖）</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">在職期間 MPF 基金取向</label>
                 <select id="mpfProfile" class="w-full px-2.5 py-1.5 border border-slate-300 rounded text-sm">
                   <option value="0.06">進取/股票基金 (~6.0%/年)</option>
                   <option value="0.048" selected>預設投資策略 DIS (~4.8%/年)</option>
                   <option value="0.02">保守基金 (~2.0%/年)</option>
                 </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-amber-700 mb-1">退休後 MPF 預期回報 (%)</label>
+                <input type="number" id="mpfPostRetireRate" value="2.5" min="0" max="15" step="0.25" class="w-full px-2.5 py-1.5 border border-amber-300 rounded font-semibold bg-amber-50/40" />
+                <span class="text-[10px] text-slate-400">65歲後轉保守/DIS 65歲後基金參考 ~2.5%</span>
               </div>
             </div>
 
@@ -449,7 +454,30 @@
             </div>
           </div>
 
-          <div class="bg-slate-800 p-4 rounded-xl border border-rose-900/60 space-y-3">
+          <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-3">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-indigo-300 text-sm">策略 D：65歲申請「安老按揭／逆按揭」（免賣樓換取現金流）</h4>
+              <input type="checkbox" id="stratReverseMortgage" onchange="runSimulation()" class="w-5 h-5 accent-indigo-500 rounded cursor-pointer" />
+            </div>
+            <p class="text-xs text-slate-300">以第一階段自住物業估值（首800萬100%、800–1,500萬50%）換取每月現金流，且依社署規定<strong>豁免計入長生津入息審查</strong>：</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">領取年期</span>
+                <select id="rmTerm" onchange="runSimulation()" class="w-full px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs font-bold text-white">
+                  <option value="lifetime" selected>終身領取 (~$2,200/百萬)</option>
+                  <option value="20">20年固定期 (~$2,700/百萬)</option>
+                  <option value="10">10年固定期 (~$4,200/百萬)</option>
+                </select>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-400 block mb-1">自訂月領金額 (0=自動)</span>
+                <input type="number" id="rmCustomMonthly" value="0" min="0" step="500" onchange="runSimulation()" class="w-full px-2.5 py-1 bg-slate-900 border border-slate-600 rounded text-xs font-bold text-white" />
+              </div>
+            </div>
+            <p id="rmEstimateHint" class="text-[11px] text-indigo-200">勾選後將依第一階段「自住物業市值」自動估算每月年金</p>
+          </div>
+
+          <div class="bg-slate-800 p-4 rounded-xl border border-rose-900/60 space-y-3 md:col-span-2">
             <div class="flex justify-between items-start">
               <h4 class="font-bold text-rose-400 text-sm">壓力測試：退休首年遇上股災 (-30%)</h4>
               <input type="checkbox" id="stratCrash" onchange="runSimulation()" class="w-5 h-5 accent-rose-500 rounded cursor-pointer" />
@@ -697,6 +725,8 @@
       const bankReturn = (parseFloat(document.getElementById('bankReturnRate').value) || 0) / 100;
       const investReturn = (parseFloat(document.getElementById('investReturnRate').value) || 0) / 100;
       const mpfReturn = parseFloat(document.getElementById('mpfProfile').value) || 0.048;
+      const mpfPostInput = parseFloat(document.getElementById('mpfPostRetireRate')?.value);
+      const mpfPostRetireReturn = isNaN(mpfPostInput) ? 0.025 : Math.max(0, mpfPostInput / 100);
       const drawdownOrder = document.getElementById('drawdownOrder')?.value || 'low_return_first';
 
       const baseFamilyMonthly = parseFloat(document.getElementById('familySupport').value) || 0;
@@ -712,7 +742,34 @@
       const useAnnuity = document.getElementById('stratAnnuity').checked;
       const annuityPremiumTarget = useAnnuity ? (parseFloat(document.getElementById('annuityAmount').value) || 0) : 0;
       const partTimeMonthly = document.getElementById('stratPartTime').checked ? (parseFloat(document.getElementById('partTimeIncome').value) || 0) : 0;
+      const useReverseMortgage = document.getElementById('stratReverseMortgage')?.checked;
+      const rmTerm = document.getElementById('rmTerm')?.value || 'lifetime';
+      const rmCustomMonthly = parseFloat(document.getElementById('rmCustomMonthly')?.value) || 0;
       const useCrash = document.getElementById('stratCrash').checked;
+
+      // 計算安老按揭／逆按揭每月估算金額（依 HKMC 物業估值上限：首 800 萬 100%，800-1500 萬 50%）
+      let baseRmMonthly = 0;
+      if (useReverseMortgage) {
+        if (rmCustomMonthly > 0) {
+          baseRmMonthly = rmCustomMonthly;
+        } else if (propertyValue > 0) {
+          const cappedVal = Math.min(propertyValue, 8000000) + Math.max(0, Math.min(propertyValue, 15000000) - 8000000) * 0.5;
+          const ratePerMillion = rmTerm === '10' ? 4200 : (rmTerm === '20' ? 2700 : 2200);
+          baseRmMonthly = Math.round((cappedVal / 1000000) * ratePerMillion);
+        }
+      }
+      const rmHintEl = document.getElementById('rmEstimateHint');
+      if (rmHintEl) {
+        if (!useReverseMortgage) {
+          rmHintEl.textContent = propertyValue > 0
+            ? `依目前物業估值 ${fmt(propertyValue)}，勾選即可試算 65 歲起每月免賣樓現金流`
+            : '提示：需於第一階段填寫「自住物業市值」或於右側輸入自訂月領金額';
+        } else if (baseRmMonthly > 0) {
+          rmHintEl.textContent = `✅ 已套用安老按揭：65歲起預計每月領取 ${fmt(baseRmMonthly)}（豁免長生津入息審查）`;
+        } else {
+          rmHintEl.textContent = '⚠️ 請於第一階段填寫「自住物業市值」或於上方輸入「自訂月領金額」';
+        }
+      }
 
       const singleOalaMonthly = 4250;
       const singleOaaMonthly = 1640;
@@ -806,7 +863,12 @@
             liquidFlexAt65 = Math.max(0, cash) + (invest * 0.7) + (mpf * mpfHaircut);
           }
 
-          const familyAnnual = baseFamilyMonthly * 12 * infFactor;
+          // 安老按揭收入（65歲起，按領取年期，豁免長生津入息審查）
+          const rmActive = useReverseMortgage && baseRmMonthly > 0 && age >= 65 && (
+            rmTerm === 'lifetime' || (rmTerm === '20' && age < 85) || (rmTerm === '10' && age < 75)
+          );
+          const rmAnnual = rmActive ? (baseRmMonthly * 12) : 0;
+          const familyAnnual = (baseFamilyMonthly * 12 * infFactor) + rmAnnual;
           const ptMonthly = (age < retireAge + 5) ? partTimeMonthly * infFactor : 0;
           const otherCountableMonthly = (baseOtherMonthly * infFactor) + actualAnnuityMonthly + ptMonthly;
           const otherAnnual = otherCountableMonthly * 12;
@@ -835,7 +897,7 @@
 
           invest *= (1 + investReturn);
           if (cash > 0) cash *= (1 + bankReturn);
-          mpf *= (1 + mpfReturn);
+          mpf *= (1 + mpfPostRetireReturn);
 
           const neededFromSavings = Math.max(0, expectedExpAnnual - nonSavingsTotal);
           let actualSavingsDrawn = 0;
@@ -885,7 +947,7 @@
                   ? ['mpf', 'cash', 'invest']
                   : [
                       { k: 'cash', r: bankReturn, p: 0 },
-                      { k: 'mpf', r: mpfReturn, p: 1 },
+                      { k: 'mpf', r: mpfPostRetireReturn, p: 1 },
                       { k: 'invest', r: investReturn, p: 2 }
                     ].sort((a, b) => (a.r - b.r) || (a.p - b.p)).map(x => x.k);
                 let rem = neededFromSavings;
@@ -1250,10 +1312,10 @@
           'hasProperty', 'propertyValue', 'monthlyMortgage', 'mortgageYearsLeft',
           'monthlyIncome', 'currentExpense', 'investRatio', 'salaryGrowth', 'inflationRate',
           'currentCash', 'bankReturnRate', 'currentInvest', 'investReturnRate',
-          'currentMpf', 'mpfProfile', 'drawdownOrder', 'familySupport', 'otherIncome',
+          'currentMpf', 'mpfProfile', 'mpfPostRetireRate', 'drawdownOrder', 'familySupport', 'otherIncome',
           'expHousing', 'expDaily', 'expMedical', 'expLeisure',
           'stratCutSpend', 'extraSaveAmount', 'stratAnnuity', 'annuityAmount',
-          'stratPartTime', 'partTimeIncome', 'stratCrash'
+          'stratPartTime', 'partTimeIncome', 'stratReverseMortgage', 'rmTerm', 'rmCustomMonthly', 'stratCrash'
         ];
         const payload = {};
         ids.forEach(id => {
