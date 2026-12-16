@@ -776,7 +776,7 @@
       const baseOalaAssetLimit = isCouple ? 616000 : 406000;
       const baseOalaIncomeLimit = isCouple ? 16440 : 10770;
 
-      const chartLabels = [], workIncomeSeries = [], govSeries = [], familySeries = [], otherSeries = [], savingsDrawnSeries = [], expectedExpSeries = [];
+      const chartLabels = [], workIncomeSeries = [], govSeries = [], familySeries = [], rmSeries = [], otherSeries = [], savingsDrawnSeries = [], expectedExpSeries = [];
       const endCashSeries = [], endInvestSeries = [], endMpfSeries = [], oalaLimitSeries = [];
 
       simulationRows = [];
@@ -814,7 +814,7 @@
           simulationRows.push({
             year: yearNum, age, isPreRetire: true,
             govAnnual: 0, govType: 'NONE',
-            familyAnnual: 0, otherAnnual: Math.round(workIncomeAnnual),
+            familyAnnual: 0, rmAnnual: 0, otherAnnual: Math.round(workIncomeAnnual),
             savingsDrawnAnnual: 0, expectedExpAnnual: Math.round(workingExpAnnual),
             endCash: endCashVal, endInvest: endInvestVal, endMpf: endMpfVal, endTotalNet,
             shortfall: 0, isFirstShortfall: false,
@@ -825,6 +825,7 @@
           workIncomeSeries.push(Math.round(workIncomeAnnual));
           govSeries.push(0);
           familySeries.push(0);
+          rmSeries.push(0);
           otherSeries.push(0);
           savingsDrawnSeries.push(0);
           expectedExpSeries.push(Math.round(workingExpAnnual));
@@ -868,7 +869,7 @@
             rmTerm === 'lifetime' || (rmTerm === '20' && age < 85) || (rmTerm === '10' && age < 75)
           );
           const rmAnnual = rmActive ? (baseRmMonthly * 12) : 0;
-          const familyAnnual = (baseFamilyMonthly * 12 * infFactor) + rmAnnual;
+          const familyAnnual = baseFamilyMonthly * 12 * infFactor;
           const ptMonthly = (age < retireAge + 5) ? partTimeMonthly * infFactor : 0;
           const otherCountableMonthly = (baseOtherMonthly * infFactor) + actualAnnuityMonthly + ptMonthly;
           const otherAnnual = otherCountableMonthly * 12;
@@ -891,7 +892,7 @@
 
           // 若退休後仍在供樓，計入未供完之按揭；供完當年自動歸 0
           const expectedExpAnnual = (baseRetireMonthlyExp * 12 * infFactor) + activeMortgageAnnual;
-          const nonSavingsTotal = govAnnual + familyAnnual + otherAnnual;
+          const nonSavingsTotal = govAnnual + familyAnnual + rmAnnual + otherAnnual;
           totalNonSavingsIncome += nonSavingsTotal;
           totalRetireExpense += expectedExpAnnual;
 
@@ -900,6 +901,10 @@
           mpf *= (1 + mpfPostRetireReturn);
 
           const neededFromSavings = Math.max(0, expectedExpAnnual - nonSavingsTotal);
+          const retireSurplus = Math.max(0, nonSavingsTotal - expectedExpAnnual);
+          if (retireSurplus > 0) {
+            cash += retireSurplus;
+          }
           let actualSavingsDrawn = 0;
 
           if (neededFromSavings > 0) {
@@ -979,7 +984,7 @@
 
           const rowObj = {
             year: yearNum, age, govAnnual: Math.round(govAnnual), govType,
-            familyAnnual: Math.round(familyAnnual), otherAnnual: Math.round(otherAnnual),
+            familyAnnual: Math.round(familyAnnual), rmAnnual: Math.round(rmAnnual), otherAnnual: Math.round(otherAnnual),
             savingsDrawnAnnual: Math.round(actualSavingsDrawn), expectedExpAnnual: Math.round(expectedExpAnnual),
             endCash: endCashVal, endInvest: endInvestVal, endMpf: endMpfVal, endTotalNet,
             shortfall: shortfall > 100 ? Math.round(shortfall) : 0, isFirstShortfall,
@@ -994,6 +999,7 @@
           workIncomeSeries.push(0);
           govSeries.push(rowObj.govAnnual);
           familySeries.push(rowObj.familyAnnual);
+          rmSeries.push(rowObj.rmAnnual);
           otherSeries.push(rowObj.otherAnnual);
           savingsDrawnSeries.push(rowObj.savingsDrawnAnnual);
           expectedExpSeries.push(rowObj.expectedExpAnnual);
@@ -1110,7 +1116,7 @@
       if (elAccRetire) elAccRetire.textContent = fmt(netBalanceAtRetire);
 
       lastChartDatasetPayload = {
-        chartLabels, workIncomeSeries, govSeries, familySeries, otherSeries,
+        chartLabels, workIncomeSeries, govSeries, familySeries, rmSeries, otherSeries,
         savingsDrawnSeries, expectedExpSeries, endCashSeries, endInvestSeries,
         endMpfSeries, oalaLimitSeries, lifeMarkers,
         retireIdx: Math.max(0, retireAge - currentAge),
@@ -1203,6 +1209,7 @@
             ...(chartViewScope !== 'retire' ? [{ label: '0. 在職期間收入', data: sl(p.workIncomeSeries), backgroundColor: '#64748b', stack: 'coverage', order: 1 }] : []),
             { label: '1. 政府收入 (長生津 / 生果金)', data: sl(p.govSeries), backgroundColor: '#2563eb', stack: 'coverage', order: 1 },
             { label: '2. 家人支援 (子女家用)', data: sl(p.familySeries), backgroundColor: '#0d9488', stack: 'coverage', order: 1 },
+            { label: '2B. 安老按揭 (逆按揭)', data: sl(p.rmSeries), backgroundColor: '#6366f1', stack: 'coverage', order: 1 },
             { label: '3. 其他收入 (年金 / 兼職 / 收租)', data: sl(p.otherSeries), backgroundColor: '#f59e0b', stack: 'coverage', order: 1 },
             { label: '4. 動用積蓄 (存款 / 投資 / MPF)', data: sl(p.savingsDrawnSeries), backgroundColor: '#10b981', stack: 'coverage', order: 1 }
           ]
@@ -1216,7 +1223,12 @@
                 afterBody: function(context) {
                   const row = simulationRows[startIdx + context[0].dataIndex];
                   if (!row) return '';
-                  return `\n💰 年末積蓄淨餘：${fmt(row.endTotalNet)}` + (row.shortfall > 0 ? `\n🚨 當年財務缺口：-${fmt(row.shortfall)}` : `\n✅ 當年開支已全數覆蓋`);
+                  const totalIn = (row.govAnnual || 0) + (row.familyAnnual || 0) + (row.rmAnnual || 0) + (row.otherAnnual || 0) + (row.savingsDrawnAnnual || 0);
+                  const surplus = Math.max(0, totalIn - (row.expectedExpAnnual || 0));
+                  return `\n💰 年末積蓄淨餘：${fmt(row.endTotalNet)}` +
+                    (row.shortfall > 0
+                      ? `\n🚨 當年財務缺口：-${fmt(row.shortfall)}`
+                      : (surplus > 100 ? `\n✨ 當年現金流盈餘：+${fmt(surplus)}（已撥入存款）` : `\n✅ 當年開支已全數覆蓋`));
                 }
               }
             }
