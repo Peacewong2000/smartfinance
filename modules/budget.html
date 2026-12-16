@@ -378,16 +378,11 @@
             </div>
           </div>
 
-          <!-- 右：家庭每月開支（租金 + 稅 + 保費 + 日常開支 + 三層明細切換） -->
+          <!-- 右：家庭每月開支（租金 + 稅 + 保費 + 日常開支） -->
           <div class="p-4 rounded-2xl bg-teal-50/40 border border-teal-200/80 space-y-2 text-xs">
-            <div class="flex items-center justify-between font-black text-teal-950 pb-1.5 border-b border-teal-200/70 gap-2">
+            <div class="flex items-center justify-between font-black text-teal-950 pb-1.5 border-b border-teal-200/70">
               <span>🧾 家庭每月總開支（固定＋日常）</span>
-              <div class="flex items-center gap-2">
-                <span id="msTotalExpense" class="text-base">$0</span>
-                <button type="button" id="btnExpenseDrillToggle" onclick="cycleExpenseDrillLevel()" data-html2canvas-ignore="true" class="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold transition shrink-0">
-                  🔍 細分大類
-                </button>
-              </div>
+              <span id="msTotalExpense" class="text-base">$0</span>
             </div>
             <div class="flex items-center justify-between text-slate-700">
               <span class="flex items-center gap-1.5">
@@ -424,43 +419,6 @@
           <span class="text-xs font-bold text-slate-600">該月家庭淨結餘（總收入 − 總開支）</span>
           <span id="msNetCashflow" class="text-lg font-black text-emerald-600">$0</span>
         </div>
-
-        <!-- 內嵌於家庭總開支卡片內：三層開支明細檢視（總覽 → 細分大類 → 逐筆明細） -->
-        <div id="monthlyExpenseDrillContainer" class="hidden pt-3 border-t border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <h5 id="monthlyDrillTitle" class="text-sm font-black text-slate-800">📊 本月各大類開支小計（<span id="monthlyDetailsMonthLabel">本月</span>）</h5>
-              <span id="monthlyDetailsTotal" class="text-xs font-black text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full">$0（0 筆）</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5" data-html2canvas-ignore="true">
-              <button type="button" id="btnDrillToItems" onclick="setExpenseDrillLevel(2)" class="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold transition">
-                📋 再細分為逐筆明細
-              </button>
-              <button type="button" id="btnDrillToCats" onclick="setExpenseDrillLevel(1)" class="hidden px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold transition">
-                📊 切回大類小計
-              </button>
-              <button type="button" onclick="setExpenseDrillLevel(0)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">
-                ✖️ 收合明細
-              </button>
-            </div>
-          </div>
-
-          <!-- 層級 1：各大類開支小計 -->
-          <div id="monthlyCatSummaryPanel" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
-
-          <!-- 層級 2：再細分為逐筆明細開支 -->
-          <div id="monthlyItemDetailsPanel" class="hidden space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2" data-html2canvas-ignore="true">
-              <div id="monthlyCategoryFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
-              <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1 text-[11px] font-bold">
-                <button type="button" id="mTypeBtn-expense" onclick="setMonthlyDetailType('expense')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition">💸 僅看支出</button>
-                <button type="button" id="mTypeBtn-income" onclick="setMonthlyDetailType('income')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">💰 額外收入</button>
-                <button type="button" id="mTypeBtn-all" onclick="setMonthlyDetailType('all')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">📋 全部收支</button>
-              </div>
-            </div>
-            <div id="monthlyExpenseDetailsList" class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto pr-1"></div>
-          </div>
-        </div>
       </div>
 
       <!-- 月結：補加開支與導入工具（預設收合，按下才展開） -->
@@ -487,31 +445,70 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl p-5 card-shadow">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h4 class="text-base font-black text-slate-800">📈 多月收支追蹤圖（近 6 個月走勢對比）</h4>
-            <p class="text-xs text-slate-500">追蹤每月日常開支、租金及按月折算稅項，並與家庭每月總收入對比</p>
+      <!-- 整合圖表分析區（分類分析 / 人物分析 / 追蹤分析，點擊圖表或標籤即可展開對應明細） -->
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/70 gap-1" data-html2canvas-ignore="true">
+            <button type="button" id="mTab-category" onclick="switchMonthlyAnalysisTab('category')" class="px-3.5 py-2 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs transition">📊 分類分析</button>
+            <button type="button" id="mTab-member" onclick="switchMonthlyAnalysisTab('member')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 transition">👥 人物分析</button>
+            <button type="button" id="mTab-trend" onclick="switchMonthlyAnalysisTab('trend')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 transition">📈 追蹤分析</button>
           </div>
           <span id="multiMonthScopeTag" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800">🏠 家庭整體視角</span>
         </div>
-        <div class="h-64 w-full">
-          <canvas id="multiMonthTrendChart"></canvas>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white rounded-3xl p-5 card-shadow">
-          <h4 class="text-sm font-black text-slate-800 mb-3">指定月份・各大類開支分佈</h4>
+        <!-- Tab 1：分類分析 -->
+        <div id="mPanel-category" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-black text-slate-800">指定月份・各大類開支分佈（點擊圖表或分類標籤查看明細）</h4>
+          </div>
           <div class="h-60 flex items-center justify-center">
             <canvas id="monthlyCatChart"></canvas>
           </div>
+          <div id="monthlyCatPills" class="flex flex-wrap items-center gap-1.5 pt-1" data-html2canvas-ignore="true"></div>
         </div>
-        <div class="bg-white rounded-3xl p-5 card-shadow">
-          <h4 class="text-sm font-black text-slate-800 mb-3">指定月份・各成員開支對比</h4>
+
+        <!-- Tab 2：人物分析 -->
+        <div id="mPanel-member" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-black text-slate-800">指定月份・各成員開支對比（點擊長條或成員標籤查看明細）</h4>
+          </div>
           <div class="h-60 flex items-center justify-center">
             <canvas id="monthlyMemberChart"></canvas>
           </div>
+          <div id="monthlyMemberPills" class="flex flex-wrap items-center gap-1.5 pt-1" data-html2canvas-ignore="true"></div>
+        </div>
+
+        <!-- Tab 3：多月追蹤分析 -->
+        <div id="mPanel-trend" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-black text-slate-800">📈 多月收支追蹤圖（近 6 個月走勢對比）</h4>
+              <p class="text-[11px] text-slate-500">點擊柱狀條或下方月份標籤，可直接查看該月份開支明細</p>
+            </div>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="multiMonthTrendChart"></canvas>
+          </div>
+          <div id="monthlyTrendPills" class="flex flex-wrap items-center gap-1.5 pt-1" data-html2canvas-ignore="true"></div>
+        </div>
+
+        <!-- 點擊分類／人物／月份後展開的對應明細區 -->
+        <div id="monthlyAnalysisDetailsBox" class="hidden pt-4 border-t border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <h5 id="monthlyDetailsTitle" class="text-sm font-black text-slate-800">📋 開支明細</h5>
+              <span id="monthlyDetailsTotal" class="text-xs font-black text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full">$0（0 筆）</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2" data-html2canvas-ignore="true">
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1 text-[11px] font-bold">
+                <button type="button" id="mTypeBtn-expense" onclick="setMonthlyDetailType('expense')" class="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition">💸 支出</button>
+                <button type="button" id="mTypeBtn-income" onclick="setMonthlyDetailType('income')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">💰 額外收入</button>
+                <button type="button" id="mTypeBtn-all" onclick="setMonthlyDetailType('all')" class="px-2.5 py-1 rounded-lg text-slate-600 transition">📋 全部</button>
+              </div>
+              <button type="button" onclick="closeMonthlyAnalysisDetails()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">✖️ 收合</button>
+            </div>
+          </div>
+          <div id="monthlyExpenseDetailsList" class="divide-y divide-slate-100 max-h-[360px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </div>
@@ -528,9 +525,12 @@
     let multiMonthChartInstance = null;
     let batchInitialized = false;
     let activeBudgetSubTab = 'add';
+    let activeMonthlyAnalysisTab = 'category'; // 'category' | 'member' | 'trend'
     let monthlyDetailCatFilter = 'all';
+    let monthlyDetailMemberFilter = 'all';
+    let monthlyDetailTargetMonth = '';
     let monthlyDetailTypeFilter = 'expense';
-    let monthlyExpenseDrillLevel = 0; // 0: 總覽, 1: 細分大類小計, 2: 逐筆明細開支
+    let monthlyDetailsOpen = false;
 
     const CATEGORIES = {
       rent: { name: "租金開支", emoji: "🏠", color: "#0369a1" },
@@ -958,11 +958,56 @@
         });
       }
 
+      const catTotals = {};
+      monthScoped.forEach(e => { catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + Number(e.amount); });
+      const catKeys = Object.keys(catTotals);
+
+      const memTotals = {};
+      monthScoped.forEach(e => { memTotals[e.memberId] = (memTotals[e.memberId] || 0) + Number(e.amount); });
+      const memKeys = Object.keys(memTotals);
+      const catPillsEl = document.getElementById('monthlyCatPills');
+      if (catPillsEl) {
+        catPillsEl.innerHTML = catKeys.length
+          ? `<button type="button" onclick="selectMonthlyAnalysisFilter({ catId: 'all', label: '${baseMonthStr} 全部大類' })" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">📋 全部明細 (${monthScoped.length})</button>` +
+            catKeys.sort((a, b) => catTotals[b] - catTotals[a]).map(k => {
+              const c = CATEGORIES[k] || { emoji: '📦', name: k };
+              const active = monthlyDetailsOpen && monthlyDetailCatFilter === k;
+              return `<button type="button" onclick="selectMonthlyAnalysisFilter({ catId: '${k}', label: '${c.emoji} ${c.name}' })" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 hover:bg-teal-50 text-slate-700'}">${c.emoji} ${c.name} $${catTotals[k].toLocaleString()}</button>`;
+            }).join('')
+          : '<span class="text-xs text-slate-400">本月暫無開支紀錄</span>';
+      }
+
+      const memPillsEl = document.getElementById('monthlyMemberPills');
+      if (memPillsEl) {
+        memPillsEl.innerHTML = memKeys.length
+          ? `<button type="button" onclick="selectMonthlyAnalysisFilter({ memberId: 'all', label: '${baseMonthStr} 全體成員' })" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">📋 全體明細</button>` +
+            memKeys.sort((a, b) => memTotals[b] - memTotals[a]).map(mid => {
+              const m = familyData.members.find(x => x.id === mid) || { emoji: '👤', name: mid };
+              const active = monthlyDetailsOpen && monthlyDetailMemberFilter === mid;
+              return `<button type="button" onclick="selectMonthlyAnalysisFilter({ memberId: '${mid}', label: '${m.emoji} ${m.name}' })" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 hover:bg-teal-50 text-slate-700'}">${m.emoji} ${m.name} $${memTotals[mid].toLocaleString()}</button>`;
+            }).join('')
+          : '<span class="text-xs text-slate-400">本月暫無成員開支</span>';
+      }
+
+      const trendPillsEl = document.getElementById('monthlyTrendPills');
+      if (trendPillsEl) {
+        trendPillsEl.innerHTML = monthsList.map((ym, i) => {
+          const sum = monthlyDailyTotals[i] + monthlyRentTotals[i];
+          const active = monthlyDetailsOpen && monthlyDetailTargetMonth === ym;
+          return `<button type="button" onclick="selectMonthlyAnalysisFilter({ monthStr: '${ym}', label: '${ym} 月開支明細' })" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 hover:bg-teal-50 text-slate-700'}">${ym} ($${sum.toLocaleString()})</button>`;
+        }).join('');
+      }
+
       multiMonthChartInstance = new Chart(document.getElementById('multiMonthTrendChart'), {
         type: 'bar',
         data: { labels: monthsList, datasets },
         options: {
           responsive: true, maintainAspectRatio: false,
+          onClick: (_evt, elements) => {
+            if (!elements || !elements.length) return;
+            const ym = monthsList[elements[0].index];
+            if (ym) selectMonthlyAnalysisFilter({ monthStr: ym, label: `${ym} 月開支明細` });
+          },
           plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
           scales: {
             x: { stacked: true },
@@ -971,87 +1016,86 @@
         }
       });
 
-      const catTotals = {};
-      monthScoped.forEach(e => { catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + Number(e.amount); });
       if (catChartInstance) catChartInstance.destroy();
       catChartInstance = new Chart(document.getElementById('monthlyCatChart'), {
         type: 'doughnut',
         data: {
-          labels: Object.keys(catTotals).map(k => CATEGORIES[k]?.name || k),
-          datasets: [{ data: Object.values(catTotals), backgroundColor: Object.keys(catTotals).map(k => CATEGORIES[k]?.color || "#64748b") }]
+          labels: catKeys.map(k => CATEGORIES[k]?.name || k),
+          datasets: [{ data: catKeys.map(k => catTotals[k]), backgroundColor: catKeys.map(k => CATEGORIES[k]?.color || "#64748b") }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          onClick: (_evt, elements) => {
+            if (!elements || !elements.length) return;
+            const cid = catKeys[elements[0].index];
+            const c = CATEGORIES[cid] || { emoji: '📦', name: cid };
+            if (cid) selectMonthlyAnalysisFilter({ catId: cid, label: `${c.emoji} ${c.name}` });
+          },
+          plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
       });
 
-      const memTotals = {};
-      monthScoped.forEach(e => { memTotals[e.memberId] = (memTotals[e.memberId] || 0) + Number(e.amount); });
       if (memChartInstance) memChartInstance.destroy();
       memChartInstance = new Chart(document.getElementById('monthlyMemberChart'), {
         type: 'bar',
         data: {
-          labels: Object.keys(memTotals).map(mid => {
+          labels: memKeys.map(mid => {
             const m = familyData.members.find(x => x.id === mid);
             return m ? `${m.emoji} ${m.name}` : mid;
           }),
-          datasets: [{ label: '開支 (HKD)', data: Object.values(memTotals), backgroundColor: '#0f766e', borderRadius: 8 }]
+          datasets: [{ label: '開支 (HKD)', data: memKeys.map(mid => memTotals[mid]), backgroundColor: '#0f766e', borderRadius: 8 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          onClick: (_evt, elements) => {
+            if (!elements || !elements.length) return;
+            const mid = memKeys[elements[0].index];
+            const m = familyData.members.find(x => x.id === mid) || { emoji: '👤', name: mid };
+            if (mid) selectMonthlyAnalysisFilter({ memberId: mid, label: `${m.emoji} ${m.name}` });
+          },
+          plugins: { legend: { display: false } }
+        }
       });
     }
 
-    // ==================== 月結三層明細檢視（總覽 → 細分大類 → 逐筆明細） ====================
-    window.cycleExpenseDrillLevel = function() {
-      const next = monthlyExpenseDrillLevel === 0 ? 1 : (monthlyExpenseDrillLevel === 1 ? 2 : 0);
-      window.setExpenseDrillLevel(next);
-    };
-
-    window.setExpenseDrillLevel = function(level) {
-      monthlyExpenseDrillLevel = level;
-      const box = document.getElementById('monthlyExpenseDrillContainer');
-      const catPanel = document.getElementById('monthlyCatSummaryPanel');
-      const itemPanel = document.getElementById('monthlyItemDetailsPanel');
-      const toggleBtn = document.getElementById('btnExpenseDrillToggle');
-      const toItemsBtn = document.getElementById('btnDrillToItems');
-      const toCatsBtn = document.getElementById('btnDrillToCats');
-      const titleEl = document.getElementById('monthlyDrillTitle');
-      const monthStr = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
-
-      if (box) box.classList.toggle('hidden', level === 0);
-      if (catPanel) catPanel.classList.toggle('hidden', level !== 1);
-      if (itemPanel) itemPanel.classList.toggle('hidden', level !== 2);
-      if (toItemsBtn) toItemsBtn.classList.toggle('hidden', level !== 1);
-      if (toCatsBtn) toCatsBtn.classList.toggle('hidden', level !== 2);
-
-      if (toggleBtn) {
-        if (level === 0) toggleBtn.textContent = '🔍 細分大類';
-        else if (level === 1) toggleBtn.textContent = '📋 再細分明細';
-        else toggleBtn.textContent = '✖️ 收合明細';
-      }
-      if (titleEl) {
-        titleEl.innerHTML = level === 2
-          ? `📋 本月逐筆明細開支（<span id="monthlyDetailsMonthLabel">${monthStr}</span>）`
-          : `📊 本月各大類開支小計（<span id="monthlyDetailsMonthLabel">${monthStr}</span>）`;
-      }
-      if (level > 0) renderMonthlyDetails(monthStr);
-    };
-
-    window.drillToCategory = function(catId) {
-      monthlyDetailCatFilter = catId || 'all';
-      monthlyDetailTypeFilter = catId === 'income' ? 'income' : 'expense';
-      ['expense', 'income', 'all'].forEach(t => {
-        const btn = document.getElementById(`mTypeBtn-${t}`);
-        if (!btn) return;
-        btn.className = t === monthlyDetailTypeFilter
-          ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition'
-          : 'px-2.5 py-1 rounded-lg text-slate-600 transition';
+    // ==================== 月結整合分析 Tab（分類 / 人物 / 追蹤）＋ 點擊展開明細 ====================
+    window.switchMonthlyAnalysisTab = function(tab) {
+      activeMonthlyAnalysisTab = tab;
+      ['category', 'member', 'trend'].forEach(t => {
+        document.getElementById(`mPanel-${t}`)?.classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`mTab-${t}`);
+        if (btn) {
+          btn.className = t === tab
+            ? 'px-3.5 py-2 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs transition'
+            : 'px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 transition';
+        }
       });
-      window.setExpenseDrillLevel(2);
+      // 切換分析維度時收合舊明細，等待用戶點擊該分析圖表或標籤
+      window.closeMonthlyAnalysisDetails();
     };
 
-    window.setMonthlyDetailCat = function(catId) {
-      monthlyDetailCatFilter = catId;
-      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
-      renderMonthlyDetails(monthStr);
+    window.selectMonthlyAnalysisFilter = function({ catId, memberId, monthStr, label } = {}) {
+      monthlyDetailCatFilter = catId || 'all';
+      monthlyDetailMemberFilter = memberId || 'all';
+      monthlyDetailTargetMonth = monthStr || '';
+      monthlyDetailsOpen = true;
+
+      const box = document.getElementById('monthlyAnalysisDetailsBox');
+      if (box) box.classList.remove('hidden');
+
+      const titleEl = document.getElementById('monthlyDetailsTitle');
+      if (titleEl && label) titleEl.textContent = `📋 ${label} — 明細`;
+
+      const activeMonth = monthlyDetailTargetMonth || document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
+      renderMonthlyDetails(activeMonth);
+    };
+
+    window.closeMonthlyAnalysisDetails = function() {
+      monthlyDetailsOpen = false;
+      monthlyDetailCatFilter = 'all';
+      monthlyDetailMemberFilter = 'all';
+      monthlyDetailTargetMonth = '';
+      document.getElementById('monthlyAnalysisDetailsBox')?.classList.add('hidden');
     };
 
     window.setMonthlyDetailType = function(type) {
@@ -1063,119 +1107,51 @@
           ? 'px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs transition'
           : 'px-2.5 py-1 rounded-lg text-slate-600 transition';
       });
-      const monthStr = document.getElementById('budgetMonthFilter').value || todayISO.slice(0, 7);
-      renderMonthlyDetails(monthStr);
+      const activeMonth = monthlyDetailTargetMonth || document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
+      renderMonthlyDetails(activeMonth);
     };
 
     function renderMonthlyDetails(monthStr) {
       if (!familyData) return;
       const entryLabel = document.getElementById('monthlyEntryMonthLabel');
-      const detailsLabel = document.getElementById('monthlyDetailsMonthLabel');
-      if (entryLabel) entryLabel.textContent = monthStr;
-      if (detailsLabel) detailsLabel.textContent = monthStr;
+      if (entryLabel) entryLabel.textContent = document.getElementById('budgetMonthFilter')?.value || todayISO.slice(0, 7);
 
+      if (!monthlyDetailsOpen) return;
+
+      const targetMonth = monthlyDetailTargetMonth || monthStr;
       const myMemberId = userProfile?.memberId;
-      let baseMonthItems = allExpenses.filter(e => (e.date || '').startsWith(monthStr));
+      let items = allExpenses.filter(e => (e.date || '').startsWith(targetMonth));
       if (viewScope === 'personal') {
-        baseMonthItems = baseMonthItems.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
+        items = items.filter(e => e.memberId === myMemberId || e.createdByUid === currentUid);
       }
 
-      // 層級 1：渲染各大類開支小計（點擊可再細分至該大類的逐筆明細）
-      const catPanel = document.getElementById('monthlyCatSummaryPanel');
-      if (catPanel) {
-        const expOnly = baseMonthItems.filter(e => e.type !== 'income');
-        const expTotal = expOnly.reduce((s, e) => s + Number(e.amount || 0), 0);
-        const catGroups = {};
-        expOnly.forEach(e => {
-          const cid = e.categoryId || 'other';
-          if (!catGroups[cid]) catGroups[cid] = { sum: 0, count: 0 };
-          catGroups[cid].sum += Number(e.amount || 0);
-          catGroups[cid].count += 1;
-        });
-
-        if (!expOnly.length) {
-          catPanel.innerHTML = `<p class="col-span-full py-4 text-center text-xs text-slate-400">本月暫無記帳開支紀錄</p>`;
-        } else {
-          catPanel.innerHTML = Object.entries(catGroups)
-            .sort((a, b) => b[1].sum - a[1].sum)
-            .map(([cid, info]) => {
-              const c = CATEGORIES[cid] || { emoji: '📦', name: cid, color: '#64748b' };
-              const pct = expTotal > 0 ? Math.round((info.sum / expTotal) * 100) : 0;
-              return `
-                <button type="button" onclick="drillToCategory('${cid}')" class="p-3 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 hover:border-teal-300 text-left transition space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-slate-800">${c.emoji || '📦'} ${c.name} <span class="text-[10px] text-slate-400 font-medium">(${info.count} 筆)</span></span>
-                    <span class="font-black text-slate-900">$${info.sum.toLocaleString()} <span class="text-[10px] font-bold text-teal-700">${pct}%</span></span>
-                  </div>
-                  <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-                    <div style="width:${pct}%; background:${c.color}" class="h-full rounded-full"></div>
-                  </div>
-                </button>
-              `;
-            }).join('');
-        }
-      }
-
-      // 層級 2：依類型與大類篩選逐筆明細
-      let monthItems = baseMonthItems;
       if (monthlyDetailTypeFilter === 'expense') {
-        monthItems = monthItems.filter(e => e.type !== 'income');
+        items = items.filter(e => e.type !== 'income');
       } else if (monthlyDetailTypeFilter === 'income') {
-        monthItems = monthItems.filter(e => e.type === 'income');
+        items = items.filter(e => e.type === 'income');
       }
 
-      const catCounts = {};
-      const catSums = {};
-      monthItems.forEach(e => {
-        const cid = e.type === 'income' ? 'income' : (e.categoryId || 'other');
-        catCounts[cid] = (catCounts[cid] || 0) + 1;
-        catSums[cid] = (catSums[cid] || 0) + Number(e.amount || 0);
-      });
-
-      const filterBar = document.getElementById('monthlyCategoryFilterBar');
-      if (filterBar) {
-        if (monthlyDetailCatFilter !== 'all' && !catCounts[monthlyDetailCatFilter]) {
-          monthlyDetailCatFilter = 'all';
-        }
-        const pills = [
-          `<button type="button" onclick="setMonthlyDetailCat('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${monthlyDetailCatFilter === 'all' ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">全部 (${monthItems.length})</button>`
-        ];
-        Object.entries(catSums).sort((a, b) => b[1] - a[1]).forEach(([cid, sum]) => {
-          const label = cid === 'income' ? '💰 額外收入' : `${CATEGORIES[cid]?.emoji || '📦'} ${CATEGORIES[cid]?.name || cid}`;
-          const active = monthlyDetailCatFilter === cid;
-          pills.push(`<button type="button" onclick="setMonthlyDetailCat('${cid}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${label} $${sum.toLocaleString()}</button>`);
-        });
-        filterBar.innerHTML = pills.join('');
+      if (monthlyDetailCatFilter && monthlyDetailCatFilter !== 'all') {
+        items = items.filter(e => (e.type === 'income' ? 'income' : (e.categoryId || 'other')) === monthlyDetailCatFilter);
+      }
+      if (monthlyDetailMemberFilter && monthlyDetailMemberFilter !== 'all') {
+        items = items.filter(e => e.memberId === monthlyDetailMemberFilter);
       }
 
-      const filtered = monthItems
-        .filter(e => {
-          if (monthlyDetailCatFilter === 'all') return true;
-          const cid = e.type === 'income' ? 'income' : (e.categoryId || 'other');
-          return cid === monthlyDetailCatFilter;
-        })
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-      const total = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const total = items.reduce((s, e) => s + Number(e.amount || 0), 0);
       const totalEl = document.getElementById('monthlyDetailsTotal');
-      if (totalEl) {
-        if (monthlyExpenseDrillLevel === 1) {
-          const expOnly = baseMonthItems.filter(e => e.type !== 'income');
-          const expSum = expOnly.reduce((s, e) => s + Number(e.amount || 0), 0);
-          totalEl.textContent = `$${expSum.toLocaleString()}（${expOnly.length} 筆）`;
-        } else {
-          totalEl.textContent = `$${total.toLocaleString()}（${filtered.length} 筆）`;
-        }
-      }
+      if (totalEl) totalEl.textContent = `$${total.toLocaleString()}（${items.length} 筆）`;
 
       const listEl = document.getElementById('monthlyExpenseDetailsList');
       if (!listEl) return;
-      if (!filtered.length) {
-        listEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">此月份暫無符合篩選條件的收支明細</p>`;
+      if (!items.length) {
+        listEl.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">此篩選條件暫無收支明細</p>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map(exp => {
+      listEl.innerHTML = items.map(exp => {
         const isInc = exp.type === 'income';
         const m = familyData.members.find(x => x.id === exp.memberId) || { emoji: '👤', name: '成員' };
         const cat = isInc
@@ -1449,8 +1425,8 @@
       }
 
       // 第二層：擴充香港商戶與消費關鍵字庫
-      if (/港鐵|mtr|九巴|kmb|城巴|citybus|龍運|小巴|的士|taxi|uber|電車|渡輪|天星|tunnel|隧道|油站|中石化|shell|esso|caltex|泊車|停車場|wilson parking|快易通|autotoll|車費|車資|八達通/.test(clean)) return 'transport';
-      if (/餐廳|茶餐廳|冰室|咖啡|coffee|starbucks|pacific coffee|pret|麥當勞|mcdonald|大家樂|大快活|美心|maxim|譚仔|三哥|壽司郎|sushiro|元氣|吉野家|kfc|pizza|薩莉亞|太興|翠華|敏華|米線|拉麵|麵包|聖安娜|東海堂|百佳|parknshop|惠康|wellcome|fusion|taste|aeon|donki|don don donki|一田|yata|sogo|759|阿信屋|優品360|7-11|7-eleven|seven|ok便利|circle k|街市|買餸|外賣|foodpanda|deliveroo|keeta|飲茶|點心|酒樓|火鍋|燒肉|甜品|奶茶|手搖|食/.test(clean)) return 'food';
+      if (/港鐵|mtr|九巴|kmb|城巴|citybus|龍運|小巴|的士|taxi|uber|電車|渡輪|天星|tunnel|隧道|油站|中石化|shell|esso|caltex|泊車|停車場|wilson parking|快易通|autotoll|車費|車資|交通|八達通/.test(clean)) return 'transport';
+      if (/餐廳|茶餐廳|吃喝|冰室|咖啡|coffee|starbucks|pacific coffee|pret|麥當勞|mcdonald|大家樂|大快活|美心|maxim|譚仔|三哥|壽司郎|sushiro|元氣|吉野家|kfc|pizza|薩莉亞|太興|翠華|敏華|米線|拉麵|麵包|聖安娜|東海堂|百佳|parknshop|惠康|wellcome|fusion|taste|aeon|donki|don don donki|一田|yata|sogo|759|阿信屋|優品360|7-11|7-eleven|seven|ok便利|circle k|街市|買餸|外賣|foodpanda|deliveroo|keeta|飲茶|點心|酒樓|火鍋|燒肉|甜品|奶茶|手搖|食/.test(clean)) return 'food';
       if (/中電|clp|港燈|hke|煤氣|towngas|水費|水務署|寬頻|hkbn|netvigator|網上行|電話費|csl|1010|smartone|數碼通|3hk|中國移動|cmhk|管理費|差餉|地租|物業/.test(clean)) return 'housing';
       if (/租金|租屋|交租|rent/.test(clean)) return 'rent';
       if (/學校|學費|補習|興趣班|功課|書局|商務|三聯|中華書局|誠品|玩具|反斗城|嬰兒|奶粉|尿片|母嬰/.test(clean)) return 'kids';
@@ -1502,20 +1478,37 @@
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const items = [];
       let skippedCount = 0;
+      let contextDate = fallbackDate;
 
       for (const line of lines) {
-        if (/餘額|balance|合計|總計|小計|自動增值提示/i.test(line) && !/付款|消費|收到|轉入|轉出|paid|spent|received/i.test(line)) continue;
+        // 偵測「資料截至 2026-12-15」或「2026年12月」等八達通月結標題日期，作為後續項目預設日期
+        const asOfMatch = line.match(/資料截至\s*(20\d{2}[-/.]\d{1,2}[-/.]\d{1,2})/);
+        if (asOfMatch) {
+          contextDate = parseFlexDateFromText(asOfMatch[1], contextDate);
+          continue;
+        }
+        const ymHeaderMatch = line.match(/^\W*(20\d{2})年(\d{1,2})月\W*$/);
+        if (ymHeaderMatch) {
+          const ym = `${ymHeaderMatch[1]}-${ymHeaderMatch[2].padStart(2, '0')}`;
+          contextDate = todayISO.startsWith(ym) ? todayISO : `${ym}-01`;
+          continue;
+        }
 
-        // 僅計算支出：自動略過收入、退款、回贈與轉入項目
-        const isIncomeOrTransfer = /收到|入數|轉入|退款|退稅|津貼|回贈|薪金|出糧|增值成功|received|refund|cashback|\+\s*(?:HK\$|\$)/i.test(line);
+        // 略過八達通卡號（如 171725531(3)）、總消費／合計／餘額／全部交易
+        if (/^[\W&]*\d{6,}(?:\s*\(\d+\))?[\W]*$/.test(line)) continue;
+        if (/總消費|全部交易|合計|總計|小計|自動增值提示/i.test(line)) continue;
+        if (/餘額|balance/i.test(line) && !/付款|消費|收到|轉入|轉出|paid|spent|received/i.test(line)) continue;
+
+        // 僅計算支出：自動略過增值、收入、退款、回贈與轉入項目
+        const isIncomeOrTransfer = /增值|收到|入數|轉入|退款|退稅|津貼|回贈|薪金|出糧|received|refund|cashback|\+\s*(?:HK\$|\$)/i.test(line);
         if (isIncomeOrTransfer) {
           skippedCount++;
           continue;
         }
 
-        const dateStr = parseFlexDateFromText(line, fallbackDate);
+        const dateStr = parseFlexDateFromText(line, contextDate);
 
-        // 先移除時間與明確日期（保留 7-11 等商戶名稱不被誤刪）
+        // 先移除時間、百分比與明確日期（保留 7-11 等商戶名稱不被誤刪）
         const lineNoDateTime = line
           .replace(/(20\d{2})[-/.]\d{1,2}[-/.]\d{1,2}/g, ' ')
           .replace(/\b\d{1,2}[/.-]\d{1,2}[/.-](20\d{2})\b/g, ' ')
@@ -1523,12 +1516,14 @@
           .replace(/\d{1,2}月\d{1,2}日?/g, ' ')
           .replace(/\b\d{1,2}\/\d{1,2}\b/g, ' ')
           .replace(/\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:\s+20\d{2})?\b/gi, ' ')
-          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ');
+          .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+          .replace(/\b\d{1,3}(?:\.\d+)?\s*%/g, ' ');
 
-        // 優先抓明確貨幣符號或負號金額（取最後一個，避免誤抓商戶號碼），其次抓小數金額
+        // 優先抓明確貨幣符號或負號金額（取最後一個），其次抓小數金額；純整數僅在含中文有效項目名時才採信
         const currencyMatches = [...lineNoDateTime.matchAll(/(?:[-]\s*(?:HK\$|\$|RMB|¥)?|(?:HK\$|\$|RMB|¥)\s*[-]?)\s*(\d{1,6}(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
         const decimalMatches = [...lineNoDateTime.matchAll(/\b(\d{1,6}(?:,\d{3})*\.\d{1,2})\b/g)];
-        const fallbackMatches = [...lineNoDateTime.matchAll(/\b(\d{1,6}(?:,\d{3})*)\b/g)];
+        const hasValidCjkLabel = /[\u4e00-\u9fff]{2,}/.test(lineNoDateTime);
+        const fallbackMatches = hasValidCjkLabel ? [...lineNoDateTime.matchAll(/\b(\d{1,6}(?:,\d{3})*)\b/g)] : [];
 
         const chosenMatch = currencyMatches.length
           ? currencyMatches[currencyMatches.length - 1]
@@ -1546,6 +1541,9 @@
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 24) || '網上支付消費';
+
+        // 過濾純符號或無意義短亂碼行（如 OCR 誤認狀態列）
+        if (!/[\u4e00-\u9fffA-Za-z0-9]{2,}/.test(cleanName)) continue;
 
         items.push({
           date: dateStr,
@@ -1779,14 +1777,19 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const scale = img.width < 1200 ? Math.min(2, Math.max(1.25, 1400 / img.width)) : 1;
+            // 若為手機長截圖，裁掉頂部約 5% 系統狀態列（時鐘／電量／訊號圖示）
+            const isTallMobile = img.height / img.width > 1.6;
+            const cropTop = isTallMobile ? Math.round(img.height * 0.05) : 0;
+            const srcH = img.height - cropTop;
+
+            const scale = img.width < 1100 ? Math.min(2, Math.max(1.25, 1300 / img.width)) : 1;
             const w = Math.round(img.width * scale);
-            const h = Math.round(img.height * scale);
+            const h = Math.round(srcH * scale);
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            ctx.drawImage(img, 0, cropTop, img.width, srcH, 0, 0, w, h);
 
             const imgData = ctx.getImageData(0, 0, w, h);
             const d = imgData.data;
@@ -1801,10 +1804,11 @@
 
             for (let i = 0; i < d.length; i += 4) {
               let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-              if (isDarkBg) lum = 255 - lum;
-              // 適度增強對比，令細字與數字更清晰
-              const enhanced = Math.max(0, Math.min(255, (lum - 128) * 1.35 + 128));
-              d[i] = d[i + 1] = d[i + 2] = enhanced;
+              if (isDarkBg) {
+                lum = 255 - lum;
+                lum = Math.max(0, Math.min(255, (lum - 128) * 1.3 + 128));
+              }
+              d[i] = d[i + 1] = d[i + 2] = lum;
             }
             ctx.putImageData(imgData, 0, 0);
             URL.revokeObjectURL(url);
@@ -1832,19 +1836,24 @@
       const statusEl = document.getElementById('impOcrStatus');
       statusEl.classList.remove('hidden');
       let combinedText = '';
+      let worker = null;
 
       try {
+        statusEl.textContent = '📷 正在初始化繁中／數字辨識引擎...';
+        worker = await Tesseract.createWorker('chi_tra+eng', 1, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              statusEl.textContent = `📷 正在辨識截圖中... ${Math.round((m.progress || 0) * 100)}%`;
+            }
+          }
+        });
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           statusEl.textContent = `📷 正在優化並辨識第 ${i + 1}/${files.length} 張截圖...`;
           const processedImg = await preprocessImageForOcr(f);
-          const res = await Tesseract.recognize(processedImg, 'chi_tra+eng', {
-            logger: m => {
-              if (m.status === 'recognizing text') {
-                statusEl.textContent = `📷 辨識第 ${i + 1}/${files.length} 張截圖中... ${Math.round((m.progress || 0) * 100)}%`;
-              }
-            }
-          });
+          const res = await worker.recognize(processedImg);
           combinedText += '\n' + (res?.data?.text || '');
         }
 
@@ -1862,6 +1871,9 @@
         console.error('OCR error:', err);
         statusEl.textContent = `❌ 截圖辨識失敗：${err.message || '未知錯誤'}`;
       } finally {
+        if (worker) {
+          try { await worker.terminate(); } catch (_) {}
+        }
         document.getElementById('impImageInput').value = '';
       }
     };

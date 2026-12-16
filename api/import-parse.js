@@ -45,20 +45,24 @@ module.exports = async function handler(req, res) {
 }
 
 判斷規則：
-1. 只提取實際支出（付款、扣款、消費、搭車、轉出、繳費、Paid、Spent、Payment）。
-2. 完全略過「收入／收款／入數／轉入／退款／退稅／津貼／現金回贈／Received／Refund／+HK$」以及「餘額（Balance／餘額）」，不要放入 items。
-3. amount 必須為正數（移除 HK$、$、-、+、逗號）。忽略餘額數字，只取交易金額。
-4. categoryId 精準對應：
-   - 港鐵/MTR/九巴/城巴/小巴/的士/Uber/電車/Tunnel/隧道/油站/停車場/八達通車費 → "transport"
-   - 餐廳/茶餐廳/咖啡/Starbucks/麥當勞/大家樂/大快活/美心/譚仔/壽司郎/KFC/百佳/惠康/AEON/DONKI/一田/7-11/OK便利店/街市/外賣/Deliveroo/Foodpanda/Keeta → "food"
+1. 只提取實際支出（付款、扣款、消費、搭車、轉出、繳費、Paid、Spent、Payment），以及八達通「月結消費分類統計」中的各消費分類（如：交通、吃喝、生活/其他、網上消費）。
+2. 完全略過以下項目，不要放入 items：
+   - 總計行與餘額：總消費、全部交易、合計、總計、小計、餘額（Balance／餘額）
+   - 收入與增值：增值（如八達通「增值 1,500.0」）、收入、收款、入數、轉入、退款、退稅、津貼、現金回贈、Received、Refund、+HK$
+   - 金額為 0 或 0.0 的項目（如「網上消費 0.0」）
+   - 卡號／帳戶號碼（如 171725531(3)）、百分比數字（如 37%、59%）、時間、電量、OCR 亂碼（如 BDO a ° N § ll ¢）。
+3. 若文字包含「資料截至 YYYY-MM-DD」或「YYYY年MM月」，請以此日期（無日則取該月 01 日或 defaultDate）作為該批項目的 date。
+4. amount 必須為正數（移除 HK$、$、-、+、逗號）。忽略餘額與百分比數字。
+5. categoryId 精準對應：
+   - 港鐵/MTR/九巴/城巴/小巴/的士/Uber/電車/Tunnel/隧道/油站/停車場/八達通車費/交通 → "transport"
+   - 吃喝/餐廳/茶餐廳/咖啡/Starbucks/麥當勞/大家樂/大快活/美心/譚仔/壽司郎/KFC/百佳/惠康/AEON/DONKI/一田/7-11/OK便利店/街市/外賣/Deliveroo/Foodpanda/Keeta → "food"
    - 中電/港燈/煤氣/水費/寬頻/HKBN/csl/1010/Smarten/電話費/管理費/差餉 → "housing"
    - 租金/租屋 → "rent"
    - 學校/補習/書局/玩具/嬰兒用品 → "kids"
    - 診所/醫院/藥房/萬寧/屈臣氏 → "medical"
    - 戲院/Netflix/Spotify/Disney+/Apple/App Store/旅行/遊戲 → "entertainment"
-   - 網購/HKTVmall/淘寶/拼多多/Amazon/UNIQLO/服飾/百貨 → "shopping"
-   - 其他 → "other"
-5. 過濾掉 OCR 雜訊（如電量百分比、時間 12:34、頁面標題、廣告字眼），只保留真實支出交易。`;
+   - 網上消費/網購/HKTVmall/淘寶/拼多多/Amazon/UNIQLO/服飾/百貨 → "shopping"
+   - 生活/其他 → "other"`;
 
     const response = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
